@@ -14,10 +14,10 @@
   <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how feedback changes their future.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <script defer src="js/life.js?v=3"></script>
   <script defer src="js/patterns.js?v=3"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <script defer src="js/app.js?v=4"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -102,9 +102,12 @@
     <div class="buttons">
       <button id="play" title="Play or pause (Space)"><i data-icon="play"></i>Play</button>
       <button id="step" title="Advance one tick (N)"><i data-icon="step"></i>Step</button>
-      <button id="reset" title="Return to your editable start (R)"><i data-icon="reset"></i>Reset</button>
+      <button id="reset" title="Clear all patterns and restore three blank planes (R)"><i data-icon="reset"></i>Reset</button>
     </div>
-    <div class="timeline"><label for="tick">Tick <b id="now">0</b></label><input type="range" min="0" max="60" value="0" id="tick" aria-label="Timeline tick"><span id="end">60</span></div>
+    <div class="timeline">
+      <button id="rewind" class="flat" title="Return to your starting pattern"><i data-icon="step"></i>Rewind</button>
+      <label for="tick">Tick <b id="now">0</b></label><input type="range" min="0" max="60" value="0" id="tick" aria-label="Timeline tick"><span id="end">60</span>
+    </div>
     <div class="speed"><label for="speed">Speed</label><input id="speed" type="range" min="1" max="20" value="4"><output id="rate" for="speed">4/s</output></div>
   </section>
   <footer>
@@ -115,10 +118,12 @@
     </label>
   </footer>
 </main>
-<dialog id="welcome" aria-labelledby="welcomeText">
+<dialog id="welcome" aria-labelledby="welcomeText" aria-describedby="welcomeHint">
   <svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true"><use href="#planesMark"/></svg>
   <p id="welcomeText"><strong>Three independent planes</strong> use the simple mathematics of John Conway’s <i>Game of Life</i> to show how a change in one can affect them all.</p>
+  <p id="welcomeHint">For all three planes to interact in <b>Overlap</b> mode, draw or choose a starting pattern on each plane.</p>
   <button id="begin" autofocus>Begin</button>
+  <label class="welcomeOption"><input id="skipWelcome" type="checkbox" autocomplete="off">Don’t show again</label>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle" aria-describedby="aboutQuestion">
   <div class="modalbar">
@@ -151,8 +156,10 @@
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="modalbar"><h2 id="guideTitle">How Life Planes works</h2><button class="flat" aria-label="Close" id="close"><i data-icon="close"></i></button></div>
   <div class="article">
+    <label class="welcomeOption"><input id="showWelcome" type="checkbox" autocomplete="off" checked>Show welcome on startup and Reset</label>
+    <h3>Try all three planes</h3>
     <p>Draw three cells in a row across the center of each plane, or choose <b>Blinker</b> from each plane’s <b>Pattern</b> menu. Press <b>Step</b> three times. With the starting settings, A, B and C have 4, 3 and 5 live cells.</p>
-    <p>Press <b>Reset</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
+    <p>Press <b>Rewind</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
     <p>Each plane uses Conway’s rules. An empty cell is born with three live neighbors. A live cell survives with two or three. Each plane has its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
     <p><b>Isolated</b> keeps all planes independent. <b>One-way</b> sends A to B, then B to C. <b>Feedback</b> also links the last plane back to A. Two planes in feedback influence one another. One plane always runs classic Life.</p>
@@ -162,7 +169,8 @@
     <p>White dots mark live cells changed by another plane on this tick. Hollow marks show cells that would have lived without that influence. The counts compare this update with a local update from the same state.</p>
     <h3>Edit, compare and replay</h3>
     <p>Draw or erase on any grid. <b>Move plane</b> shifts a pattern relative to the others. <b>Pan</b> shifts every view together. <b>Overlay</b> shows the same coordinates in one view, with shared cells in white. Select a colored tab to choose which plane to edit.</p>
-    <p>Editing during playback pauses it and makes that moment the new starting point. <b>Reset</b> returns to your starting cells. Changes to clocks or links replay from that start up to the current tick for short runs. Plane count and grid boundary changes return to tick zero.</p>
+    <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Rewind</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
+    <p>Changes to clocks or links replay from that start up to the current tick for short runs. Plane count and grid boundary changes return to tick zero.</p>
     <p>Drag the timeline to revisit ticks. Play continues beyond 60. Recent history is kept in memory. The unbounded grid evolves offscreen. Use <b>Fit</b> to find distant cells. The wrap option folds coordinates into a repeating 13 × 13 grid.</p>
     <h3>Shortcuts</h3>
     <p>Space plays or pauses. N steps, R resets, F fits. D, E, M and H choose the editing tools. Focus a grid, use the arrow keys to move and press X to toggle a cell. Ctrl or ⌘ Z undoes an edit.</p>

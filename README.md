@@ -8,7 +8,7 @@
 
 Three independent planes use the simple mathematics of John Conway’s Game of Life to show how a change in one can affect them all.
 
-Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Feedback and Overlap start enabled. Draw a pattern on each plane so that cells at shared positions can influence one another. The old starting layout is available under **Examples → Constellations**.
+Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Feedback and Overlap start enabled. For all three planes to interact in Overlap mode, draw or choose a starting pattern on each plane. An empty plane stays empty in this mode. You can also run one or two planes, or select **Birth transfer** to let new births populate an empty plane.
 
 ## Layered, interconnected realities
 
@@ -20,13 +20,19 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 ## Run locally
 
-Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Reloading the main page brings back the brief welcome and three empty planes. Choose **About** for the credits and interactive demonstration.
+Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Choose **About** for the credits and interactive demonstration.
+
+## Starting over
+
+- **Reset** or **R** stops playback, clears all patterns and edits, and restores the default three planes, clocks, links, speed and view at tick zero.
+- **Rewind** keeps your starting pattern and settings and returns to tick zero. Use it to replay an experiment.
+- **Don’t show again** skips the welcome on future visits and resets in this browser. To bring it back, select **How it works → Show welcome on startup and Reset**. If browser storage is unavailable, the preference lasts for the current visit.
 
 ## First experiment
 
 1. Draw a horizontal row of three cells at the center of each plane. You can also select **Blinker** in each plane’s **Pattern** menu.
 2. Press **Step** three times. A, B and C now have 4, 3 and 5 live cells.
-3. Press **Reset** and click the rightmost cell on C to remove it.
+3. Press **Rewind** and click the rightmost cell on C to remove it.
 4. Step three times again. A changes on the first tick and B on the second. By the third tick, all three outcomes differ from the first run. The counts are now 3, 2 and 2.
 
 ## Compare linked and isolated planes
@@ -35,7 +41,7 @@ Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative
 2. Press **Step** once. Plane A now has five live cells. Two of its outcomes changed because of plane C.
 3. Switch to **Isolated**. At the same tick, A has just three live cells.
 4. Return to **Feedback** and select **Overlay** to see the shared positions. Choose the **Plane C** tab and drag with **Move plane** to shift its cells. This edit starts a new experiment.
-5. Use **Undo** to reverse an edit. Use **Reset** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
+5. Use **Undo** to reverse an edit. Use **Rewind** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
 
 ## How the planes connect
 
@@ -59,7 +65,7 @@ A plane sends local births to its destination. The destination holds the positio
 
 White dots mark cells alive because of a link. Hollow circles mark cells that would have lived without it. These compare one update against the same local state in isolation. Overlay combines the planes visually. White in this view means two or more planes have live cells at that position.
 
-The default grid has no fixed edges. The **Original** example selects a 13 × 13 wrapping grid and birth transfer. The timeline starts with 60 ticks and extends during playback. Recent state history is limited to 320 previous ticks or about 370,000 occupied and queued positions. Reset still restores the start. A step pauses if the previous frame holds more than 18,000 live and queued positions.
+The default grid has no fixed edges. The **Original** example selects a 13 × 13 wrapping grid and birth transfer. The timeline starts with 60 ticks and extends during playback. Recent state history is limited to 320 previous ticks or about 370,000 occupied and queued positions. Rewind still restores the starting pattern. A step pauses if the previous frame holds more than 18,000 live and queued positions.
 
 ## Project files
 

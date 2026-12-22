@@ -101,8 +101,15 @@ function play(){
   raf=requestAnimationFrame(loop);
 }
 function step(){stop();forward();display()}
-function reset(){
+function rewind(){
   stop();frameZero();fit(true);display();tell('Back at your editable start.');
+}
+function reset(){
+  load('blank');
+  $('speed').value=$('speed').defaultValue;
+  $('speed').oninput();
+  window.scrollTo(0,0);
+  openWelcome();
 }
 function changeRule(update,rewind=false){
   stop();const tick=current().tick;
@@ -117,7 +124,7 @@ function changeRule(update,rewind=false){
   layout();if(rewind)fit(true);display();
 }
 function load(name){
-  stop();
+  stop();pointer=null;
   const setup=P.setup(name);options=setup.opts;seeds=setup.boards;
   undoStack=[];active=0;focus=-1;overlay=false;
   frameZero();layout();fit(true);setTool('draw');display();
@@ -298,6 +305,7 @@ function display(){
   const tick=$('tick');
   tick.min=frames[0].tick;tick.max=Math.max(60,Math.ceil(frames.at(-1).tick/60)*60);
   tick.value=f.tick;slider(tick);$('now').textContent=fmt(f.tick);$('end').textContent=fmt(+tick.max);
+  $('rewind').disabled=f.tick===0;
   $('undo').disabled=!undoStack.length;$('clear').disabled=!pop(f);
   paint();
 }
@@ -431,6 +439,7 @@ $('out').onclick=()=>zoomBy(.8);$('in').onclick=()=>zoomBy(1.25);
 $('fit').onclick=()=>{fit();paint()};
 $('magnification').onclick=()=>{zoom=1;paint()};
 $('play').onclick=play;$('step').onclick=step;$('reset').onclick=reset;
+$('rewind').onclick=rewind;
 $('tick').oninput=e=>seek(+e.target.value);
 $('speed').oninput=()=>{slider($('speed'));$('rate').textContent=$('speed').value+'/s'};
 $('speed').oninput();
@@ -471,6 +480,31 @@ $('demoTime').oninput=e=>illustrate(+e.target.value);
 $('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
 const welcome=$('welcome'),about=$('about'),guide=$('guide');
 const dialogs=[welcome,guide,about];
+const welcomeKey='life-planes.skipWelcome';
+const skipWelcome=$('skipWelcome'),showWelcome=$('showWelcome');
+function syncWelcome(skip){
+  skipWelcome.checked=skip;
+  showWelcome.checked=!skip;
+}
+function saveWelcome(skip){
+  syncWelcome(skip);
+  try{
+    if(skip)localStorage.setItem(welcomeKey,'1');
+    else localStorage.removeItem(welcomeKey);
+  }catch{} // The checkboxes still remember this choice for the current visit.
+}
+function openWelcome(){
+  if(!skipWelcome.checked){
+    welcome.showModal();
+    welcome.scrollTop=0;
+  }
+}
+try{syncWelcome(localStorage.getItem(welcomeKey)==='1')}catch{syncWelcome(false)}
+skipWelcome.onchange=()=>saveWelcome(skipWelcome.checked);
+showWelcome.onchange=()=>saveWelcome(!showWelcome.checked);
+window.addEventListener('storage',e=>{
+  if(e.key===welcomeKey||e.key===null)syncWelcome(e.newValue==='1');
+});
 $('begin').onclick=()=>welcome.close();
 function showAbout(){
   if(about.open)return;
@@ -504,5 +538,5 @@ const resize=new ResizeObserver(paint);
 for(const c of cards)resize.observe(c.canvas);
 resize.observe(stack);
 if(location.hash==='#about')showAbout();
-else welcome.showModal();
+else openWelcome();
 })();

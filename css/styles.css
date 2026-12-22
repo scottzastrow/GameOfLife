@@ -84,6 +84,8 @@ canvas:focus-visible{outline-offset:-3px}
 #play:hover{background:#98ffe2}
 .timeline,.speed{gap:15px;font-size:.92rem}
 .timeline{flex:1;min-width:0}
+#rewind{font-size:.86rem;gap:5px;padding-inline:6px}
+#rewind svg{width:15px;transform:scaleX(-1)}
 .timeline label,.speed label{white-space:nowrap;color:#c9d1e2}
 .timeline b,.speed output,#end{font:500 .93rem var(--mono);color:var(--text)}
 #end{color:var(--mute)}
@@ -207,7 +209,14 @@ dialog .modalbar{z-index:2}
 #welcomeText{font-size:clamp(1.09rem,3vw,1.32rem);line-height:1.45;letter-spacing:-.02em;text-wrap:balance}
 #welcomeText strong{color:var(--a);font-weight:650}
 #welcomeText i{white-space:nowrap}
-#begin{margin-top:24px;min-width:124px}
+#welcomeHint{margin:16px auto 0;font-size:.97rem;line-height:1.5;max-width:37ch;text-wrap:balance;color:#c5cee0}
+#welcomeHint b{color:var(--text)}
+#begin{margin-top:20px;min-width:124px}
+.welcomeOption{display:flex;width:fit-content;min-height:36px;align-items:center;gap:9px;cursor:pointer;color:#c5cee0;font-size:.92rem}
+.welcomeOption:hover{color:var(--text)}
+.welcomeOption input{width:17px;height:17px;accent-color:var(--a);margin:0;cursor:pointer;flex:none}
+#welcome .welcomeOption{margin:10px auto -8px}
+#guide .welcomeOption+h3{margin-top:13px}
 #about{width:min(94vw,588px);max-height:94dvh;background:#151a24;box-shadow:0 30px 94px #0008}
 #about::backdrop{background:#05080fc4;backdrop-filter:blur(6px)}
 #about .modalbar{padding:10px 20px 10px 26px;background:#151a24}
