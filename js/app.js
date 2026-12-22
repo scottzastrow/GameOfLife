@@ -459,7 +459,9 @@ names.forEach((name,i)=>{
   const tab=document.createElement('button');
   tab.style.setProperty('--tint',colors[i]);
   tab.innerHTML='<span class="swatch">'+name+'</span>';
-  tab.title=hues[i]+' layer ('+name+')';tab.setAttribute('aria-label',tab.title);
+  const label=hues[i]+' layer ('+name+')';
+  tab.setAttribute('aria-label',label);
+  if(window.matchMedia('(hover: hover)').matches)tab.title=label;
   window.EditorInput.bindLayer(tab,()=>{
     finishStroke();
     active=i;hover=null;

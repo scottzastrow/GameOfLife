@@ -655,32 +655,57 @@ function touchButton(select){
   editorInput.bindLayer(button,select);
   return button;
 }
-test('a tap on C selects orange once without relying on a browser click',()=>{
+function press(button,type,props={}){
+  dispatch(button,type,{pointerType:'touch',pointerId:7,isPrimary:true,button:0,clientX:260,clientY:130,...props});
+}
+test('the first tap selects each layer without a click, even with noncancelable touchend',()=>{
   const choices=[];
-  const button=touchButton(()=>choices.push('Orange'));
-  const finger={identifier:3,clientX:288,clientY:127};
-  dispatch(button,'touchstart',{touches:[finger]});
-  const suppressed=dispatch(button,'touchend',{touches:[],changedTouches:[{...finger,clientX:293}]});
-  assert.equal(suppressed,true);
-  assert.deepEqual(choices,['Orange']);
-  // Keyboard and mouse activations still arrive as native clicks.
-  dispatch(button,'click');
-  assert.equal(choices.length,2);
+  const layers=['A','B','C'].map(name=>touchButton(()=>choices.push(name)));
+  const finger={identifier:3,clientX:260,clientY:130};
+  for(const index of [1,2,0]){
+    const button=layers[index];
+    press(button,'pointerdown');
+    dispatch(button,'touchstart',{touches:[finger]});
+    press(button,'pointerup',{clientX:264});
+    dispatch(button,'touchend',{touches:[],changedTouches:[finger]},false);
+    assert.equal(choices.at(-1),'ABC'[index]);
+  }
+  assert.deepEqual(choices,['B','C','A']);
 });
-test('canceled taps, swipes, releases off C and multiple touches do not select orange',()=>{
+test('one mouse, pen or touch press selects once even if a click follows',()=>{
+  for(const pointerType of ['mouse','pen','touch']){
+    let changes=0;
+    const button=touchButton(()=>changes++);
+    for(let n=1;n<=2;n++){
+      press(button,'pointerdown',{pointerType});
+      press(button,'pointerup',{pointerType});
+      assert.equal(changes,n);
+      dispatch(button,'click',{detail:n});
+      assert.equal(changes,n);
+    }
+  }
+});
+test('keyboard and standalone clicks still work after a tap without a click',()=>{
   let changes=0;
   const button=touchButton(()=>changes++);
-  const finger={identifier:7,clientX:260,clientY:130};
-  const start=()=>dispatch(button,'touchstart',{touches:[finger]});
-  const end=(props={},touches=[])=>dispatch(button,'touchend',{touches,changedTouches:[{...finger,...props}]});
-  for(const cancel of ['touchcancel','pointercancel']){
-    start();dispatch(button,cancel);assert.equal(end(),false);
+  dispatch(button,'click',{detail:1});
+  press(button,'pointerdown');press(button,'pointerup');
+  dispatch(button,'click',{detail:0});
+  assert.equal(changes,3);
+});
+test('canceled presses, swipes, off-button releases and secondary contacts cannot select C',()=>{
+  let changes=0;
+  const button=touchButton(()=>changes++);
+  press(button,'pointerdown');press(button,'pointercancel');press(button,'pointerup');
+  press(button,'pointerdown');press(button,'pointerup',{clientX:286});
+  press(button,'pointerdown');press(button,'pointerup',{clientX:248});
+  press(button,'pointerdown');press(button,'pointerup',{pointerId:9});
+  for(const props of [{isPrimary:false},{button:2}]){
+    press(button,'pointerdown',props);press(button,'pointerup',props);
   }
-  start();assert.equal(end({clientX:286}),false);
-  start();assert.equal(end({clientX:248}),false);
-  start();assert.equal(end({identifier:9}),false);
-  start();assert.equal(end({},[{...finger,identifier:8}]),false);
   assert.equal(changes,0);
+  press(button,'pointerdown');press(button,'pointerup');
+  assert.equal(changes,1);
 });
 test('a stroke ends on finger lift, cancellation, capture loss or window blur, only once',()=>{
   for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){

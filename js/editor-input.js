@@ -14,27 +14,30 @@
     host.addEventListener('blur',()=>{if(current())finish()});
   }
   function bindLayer(button,select){
-    // Mouse, keyboard, assistive technology and browsers without Touch Events.
-    button.addEventListener('click',select);
-    let start=null;
-    button.addEventListener('touchstart',e=>{
-      start=e.touches.length===1?e.touches[0]:null;
-    },{passive:true});
-    const cancel=()=>{start=null};
-    button.addEventListener('touchcancel',cancel);
-    button.addEventListener('pointercancel',cancel);
-    button.addEventListener('touchend',e=>{
-      const from=start;
-      start=null;
-      if(!from||!e.cancelable||e.touches.length||e.changedTouches.length!==1)return;
-      const {identifier,clientX:x,clientY:y}=e.changedTouches[0];
-      if(identifier!==from.identifier||Math.hypot(x-from.clientX,y-from.clientY)>14)return;
+    let press=null,handled=false;
+    button.addEventListener('pointerdown',e=>{
+      handled=false;
+      press=e.isPrimary&&e.button===0?e:null;
+    });
+    button.addEventListener('pointercancel',()=>{press=null});
+    button.addEventListener('pointerup',e=>{
+      if(press?.pointerId!==e.pointerId)return;
+      const from=press;
+      press=null;
+      // A single release is sufficient, even if the browser never sends click.
+      handled=true;
+      const {clientX:x,clientY:y}=e;
+      if(e.pointerType==='touch'&&Math.hypot(x-from.clientX,y-from.clientY)>14)return;
       const r=button.getBoundingClientRect();
       if(x<r.left||x>=r.right||y<r.top||y>=r.bottom)return;
-      // Select once, before View 3 scrolls. Suppress the delayed compatibility click.
-      e.preventDefault();
       select();
-    },{passive:false});
+    });
+    button.addEventListener('click',e=>{
+      // Keep keyboard, assistive and programmatic clicks, including View 3's Edit.
+      const duplicate=handled&&e.detail>0;
+      handled=false;
+      if(!duplicate)select();
+    });
   }
   const api={bindLayer,bindStrokeEnd};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;

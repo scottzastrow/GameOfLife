@@ -41,7 +41,7 @@ nav svg{color:#b6c2d7}
 #counts button,#tabs button{min-width:38px;font:600 1rem var(--mono)}
 #tabs{gap:5px}
 #tabs button{padding:2px;color:#131720;background:transparent;border:2px solid transparent;border-radius:8px}
-#tabs button:hover{border-color:#667285}
+@media(hover:hover){#tabs button:hover{border-color:#667285}}
 #tabs button[aria-pressed=true]{border-color:#fff}
 #tabs button:active{transform:none}
 #tabs .swatch{pointer-events:none;display:grid;place-items:center;height:100%;width:100%;background:var(--tint);border-radius:4px;font:700 .85rem var(--mono)}
