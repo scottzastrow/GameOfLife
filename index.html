@@ -14,7 +14,7 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=16">
+  <link rel="stylesheet" href="css/styles.css?v=17">
   <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=4"></script>
@@ -27,8 +27,8 @@
   <script defer src="js/about.js?v=1"></script>
   <script defer src="js/viewport.js?v=1"></script>
   <script defer src="js/pattern-picker.js?v=1"></script>
-  <script defer src="js/editor-input.js?v=2"></script>
-  <script defer src="js/app.js?v=17"></script>
+  <script defer src="js/editor-input.js?v=3"></script>
+  <script defer src="js/app.js?v=18"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -152,6 +152,7 @@
     </div>
   </section>
   <div class="tools">
+    <div id="watchHint">Stop to edit</div>
     <div class="group" role="group" aria-label="Editing tool">
       <button data-tool="draw" aria-pressed="true" aria-label="Draw" title="Draw or toggle cells (D)"><i data-icon="draw"></i><span>Draw</span></button>
       <button data-tool="erase" aria-label="Erase" title="Erase cells (E)"><i data-icon="erase"></i><span>Erase</span></button>
@@ -434,7 +435,7 @@
     <p>Open <b>Pattern</b> to compare starting shapes. <b>Preview</b> shows 16 generations of each shape on its own. Choose a tile to place its starting cells on just that color. The other layers can change how the pattern moves once you press Play.</p>
     <p>Changing a pattern keeps your zoom. Press <b>F</b> to fit all layers, or click the zoom percentage to return to 100% at the origin. The wheel zooms around the pointer.</p>
     <p>Pick a swatch under <b>Draw on</b> to edit just that color. The clock and <b>Pattern</b> menu follow the selected layer. <b>Erase</b> removes only that color, even in a white cell. <b>Move plane</b> shifts one pattern. <b>Pan</b> shifts all views together.</p>
-    <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Pause</b> holds the current tick. <b>Stop</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
+    <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Pause</b> holds the current tick. <b>Stop</b> takes you back to your starting pattern. On phones and touchscreens, swipe up or down on any canvas to scroll while Life runs. You can switch views or pause to look closer. Tap <b>Stop</b> to edit your starting pattern again.</p>
     <p>Changes to clocks or links replay from that start up to the current tick for short runs. Grid boundary changes return to tick zero.</p>
     <p><b>Play</b> keeps the clock running, even if the pattern settles or every cell dies. The <b>∞</b> symbol means playback has no end tick. Empty planes stay empty unless a rule such as Birth transfer brings in new cells. Large patterns may run more slowly.</p>
     <p>Drag the timeline to revisit recent ticks. The number at the right when paused is the end of the current timeline window. The unbounded grid evolves offscreen. Use <b>Fit</b> to find distant cells. The wrap option folds coordinates into a repeating 13 × 13 grid.</p>

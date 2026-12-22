@@ -54,6 +54,9 @@ const {Timeline,population:pop}=window.LifePlayback;
 const current=()=>timeline.current;
 const docs=new window.LifeDocuments.Documents();
 docs.active=docs.create('Untitled');
+// A mobile tab stays read-only through Pause, seeking and view switches.
+const touchLayout=window.matchMedia('(max-width: 760px), (any-pointer: coarse)');
+let watching=false;
 let imageTabs,shownSeeds=null;
 const frameBudget=10; // milliseconds of simulation work before yielding to input and paint
 function tell(s,delay=3300) {
@@ -96,14 +99,17 @@ function loop(t){
 function play(){
   if(running)return stop();
   stop(); // Cancel a pending seek before starting the clock.
+  finishStroke();
+  docs.active.playback=true;
   hover=null;running=true;last=performance.now();
+  layout();
   $('play').innerHTML=icon('pause')+'Pause';
   display();
   raf=requestAnimationFrame(loop);
 }
 function step(){seek(current().tick+1)}
 function rewind(){
-  stop();frameZero();hover=null;display();tell('Back at your editable start.');
+  stop();docs.active.playback=false;frameZero();hover=null;layout();display();tell('Back at your editable start.');
 }
 function reset(){
   load('blank');
@@ -122,7 +128,7 @@ function changeRule(update,rewind=false){
   layout();if(rewind)fit(true);display();
 }
 function load(name){
-  stop();pointer=null;
+  stop();pointer=null;docs.active.playback=false;
   const setup=P.setup(name);options=setup.opts;seeds=setup.boards;
   undoStack=[];active=0;fields=1;
   frameZero();layout();fit(true);setTool('draw');display();
@@ -130,7 +136,7 @@ function load(name){
   tell('');
 }
 function remember(){
-  stop();
+  stop();docs.active.playback=false;
   const frame=current();
   undoStack.push({seeds,frame,signature:JSON.stringify(options)});
   if(undoStack.length>28)undoStack.shift();
@@ -138,7 +144,7 @@ function remember(){
   if(frame.tick)tell('This edit becomes your new start. Undo restores the previous state.');
 }
 function undo(){
-  if(!undoStack.length)return;
+  if(watching||!undoStack.length)return;
   stop();
   const old=undoStack.pop();seeds=old.seeds;
   if(old.signature===JSON.stringify(options)){
@@ -152,7 +158,7 @@ function undo(){
 }
 function setTool(t){
   tool=t;document.body.dataset.toolActive=t;
-  $('drawLabel').textContent=({draw:'Draw on',erase:'Erase on',move:'Move',pan:'Layer'})[t];
+  $('drawLabel').textContent=watching?'Layer':({draw:'Draw on',erase:'Erase on',move:'Move',pan:'Layer'})[t];
   all('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
 }
 function fit(initial=false){
@@ -268,7 +274,7 @@ function paint(){
     });
     $('shared').textContent=fmt(shared)+' shared';
     $('mixHint').hidden=!!mixed.size;
-    $('mixHint').textContent=morphFrame||running||frame.tick?'No live cells':'Pick a color above and draw here';
+    $('mixHint').textContent=morphFrame||watching||running||frame.tick?'No live cells':'Pick a color above and draw here';
     render(stack,{living:mixed.keys()},colors[active],mixed);
   }
   frame.layers.forEach((layer,i)=>{
@@ -285,6 +291,9 @@ function selectLayer(i){
 }
 // The view never participates in the update rules. All layers keep their clocks.
 function layout(){
+  watching=!!docs.active.playback&&touchLayout.matches;
+  $('imageEditor').classList.toggle('watching',watching);
+  setTool(tool);
   const isolated=options.mode==='isolated';
   const mix=$('mix'),single=fields===1;
   $('boards').dataset.n=fields;
@@ -299,12 +308,15 @@ function layout(){
   $('morphActive').setAttribute('aria-label','Morph '+hues[active]+' layer');
   $('morphActive').title='Morph only '+hues[active];
   $('morphActive').querySelector('span').textContent='Morph '+hues[active];
-  stack.setAttribute('aria-label',savedView?'Morph with all three layers':'Shared canvas. Editing '+hues[active]+' layer.');
+  stack.setAttribute('aria-label',savedView?'Morph with all three layers':
+    watching?'Shared canvas. Scroll to explore. Stop to edit.':'Shared canvas. Editing '+hues[active]+' layer.');
   $('legendText').textContent=!mix.hidden?'White cells belong to multiple colors'
     :isolated?'Each layer runs independently':'White marks cells affected by another layer';
   cards.forEach((c,i)=>{
     c.el.hidden=single;
-    c.canvas.setAttribute('aria-label',savedView?hues[i]+' morph layer':'Editable plane '+names[i]+'. Arrow keys select a cell. X toggles it.');
+    c.edit.disabled=c.pattern.disabled=watching;
+    c.canvas.setAttribute('aria-label',savedView?hues[i]+' morph layer':
+      watching?hues[i]+' plane. Scroll to explore. Stop to edit.':'Editable plane '+names[i]+'. Arrow keys select a cell. X toggles it.');
     // Keep one clock and pattern menu per color across all layouts.
     const host=single&&i===active?mix:c.el;
     const bar=host.querySelector('.bar'),meta=host.querySelector('.meta');
@@ -336,7 +348,7 @@ function display(){
     c.delta.innerHTML=from<0?'Independent':fmt(l.changed.size)+' <span class="affected">changed </span>from <b>'+names[from]+'</b>';
     c.delta.title=from<0?'No incoming link':'Cell outcomes changed this tick by plane '+names[from];
     c.hint.hidden=l.living.size>0||l.changed.size||l.queued.size;
-    c.hint.textContent=running||f.tick?'No live cells':'Draw in '+hues[i].toLowerCase();
+    c.hint.textContent=watching||running||f.tick?'No live cells':'Draw in '+hues[i].toLowerCase();
     c.total.textContent=fmt(l.living.size);
     c.total.title=hues[i]+' · '+c.pop.textContent;
     c.clock.title=fmt(l.turns)+' updates so far';
@@ -346,7 +358,7 @@ function display(){
     shownSeeds=seeds;
     imageTabs?.render();
   }
-  $('undo').disabled=!undoStack.length;$('clear').disabled=!pop(f);
+  $('undo').disabled=watching||!undoStack.length;$('clear').disabled=watching||!pop(f);
   paint();
 }
 function stroke(i,a,b,ink){
@@ -365,71 +377,70 @@ window.EditorInput.bindStrokeEnd(window,()=>pointer,finishStroke);
 function wire(canvas,index){
   const pos=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   const plane=()=>index===-1?active:index;
-  canvas.oncontextmenu=e=>e.preventDefault();
-  canvas.onwheel=e=>{
-    if(savedView)return;
-    if(e.ctrlKey||e.metaKey||!e.deltaY)return;
-    e.preventDefault();zoomBy(V.wheel(e.deltaY,e.deltaMode),canvas,pos(e))
-  };
-  canvas.onpointerdown=e=>{
-    if(savedView||pointer||!e.isPrimary)return;
-    e.preventDefault();canvas.focus({preventScroll:true});
-    const mode=e.button!==0||e.shiftKey?'pan':tool;
-    const cell=locate(canvas,pos(e)),i=plane();
-    if(mode!=='pan'&&view(canvas).s<1)return tell('Zoom in before editing.');
-    if(mode!=='pan'&&!inside(cell))return;
-    canvas.setPointerCapture(e.pointerId);
-    pointer={id:e.pointerId,start:pos(e),mode,origin:center,cell,i,ink:false};
-    if(mode==='pan'){hover=null;return}
-    if(i!==active)selectLayer(i);
-    remember();hover=cell;
-    if(mode==='move')pointer.before=seeds[i];
-    else{
-      pointer.ink=mode==='draw'&&!seeds[i].has(E.key(...cell));
-      stroke(i,cell,cell,pointer.ink)
+  window.EditorInput.bindCanvas(canvas,()=>savedView||watching,{
+    contextmenu:e=>e.preventDefault(),
+    wheel(e){
+      if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+      e.preventDefault();zoomBy(V.wheel(e.deltaY,e.deltaMode),canvas,pos(e))
+    },
+    pointerdown(e){
+      if(pointer||!e.isPrimary)return;
+      e.preventDefault();canvas.focus({preventScroll:true});
+      const mode=e.button!==0||e.shiftKey?'pan':tool;
+      const cell=locate(canvas,pos(e)),i=plane();
+      if(mode!=='pan'&&view(canvas).s<1)return tell('Zoom in before editing.');
+      if(mode!=='pan'&&!inside(cell))return;
+      canvas.setPointerCapture(e.pointerId);
+      pointer={id:e.pointerId,start:pos(e),mode,origin:center,cell,i,ink:false};
+      if(mode==='pan'){hover=null;return}
+      if(i!==active)selectLayer(i);
+      remember();hover=cell;
+      if(mode==='move')pointer.before=seeds[i];
+      else{
+        pointer.ink=mode==='draw'&&!seeds[i].has(E.key(...cell));
+        stroke(i,cell,cell,pointer.ink)
+      }
+      frameZero();display()
+    },
+    pointermove(e){
+      const pt=pos(e),cell=locate(canvas,pt),p=pointer;
+      if(!p){
+        if(!running&&tool!=='pan'&&(hover?.[0]!==cell[0]||hover?.[1]!==cell[1])){hover=cell;paint()}
+        return
+      }
+      if(e.pointerId!==p.id)return;
+      if(p.mode==='pan'){
+        const s=view(canvas).s;
+        center=p.origin.map((v,j)=>v-(pt[j]-p.start[j])/s);paint();return
+      }
+      hover=cell;
+      if(p.mode==='move'){
+        seeds[p.i]=E.translate(p.before,cell[0]-p.cell[0],cell[1]-p.cell[1],options.size)
+      }else{
+        stroke(p.i,p.cell,cell,p.ink);p.cell=cell
+      }
+      frameZero();display()
+    },
+    pointerleave(){if(!pointer){hover=null;paint()}},
+    keydown(e){
+      if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
+      if(plane()!==active)selectLayer(plane());
+      e.preventDefault();stop();
+      const p=hover?hover.slice():center.map(Math.round);
+      if(e.key==='ArrowUp')p[1]--;
+      if(e.key==='ArrowDown')p[1]++;
+      if(e.key==='ArrowLeft')p[0]--;
+      if(e.key==='ArrowRight')p[0]++;
+      if(!inside(p))return;
+      if(e.key.toLowerCase()==='x'){
+        remember();stroke(plane(),p,p,!seeds[plane()].has(E.key(...p)));frameZero();
+      }
+      hover=p;
+      const v=view(canvas);
+      if(Math.abs(p[0]-center[0])*v.s>v.w/2-8||Math.abs(p[1]-center[1])*v.s>v.h/2-8)center=p.slice();
+      display()
     }
-    frameZero();display()
-  };
-  canvas.onpointermove=e=>{
-    if(savedView)return;
-    const pt=pos(e),cell=locate(canvas,pt),p=pointer;
-    if(!p){
-      if(!running&&tool!=='pan'&&(hover?.[0]!==cell[0]||hover?.[1]!==cell[1])){hover=cell;paint()}
-      return
-    }
-    if(e.pointerId!==p.id)return;
-    if(p.mode==='pan'){
-      const s=view(canvas).s;
-      center=p.origin.map((v,j)=>v-(pt[j]-p.start[j])/s);paint();return
-    }
-    hover=cell;
-    if(p.mode==='move'){
-      seeds[p.i]=E.translate(p.before,cell[0]-p.cell[0],cell[1]-p.cell[1],options.size)
-    }else{
-      stroke(p.i,p.cell,cell,p.ink);p.cell=cell
-    }
-    frameZero();display()
-  };
-  canvas.onpointerleave=()=>{if(!pointer){hover=null;paint()}};
-  canvas.onkeydown=e=>{
-    if(savedView)return;
-    if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
-    if(plane()!==active)selectLayer(plane());
-    e.preventDefault();stop();
-    const p=hover?hover.slice():center.map(Math.round);
-    if(e.key==='ArrowUp')p[1]--;
-    if(e.key==='ArrowDown')p[1]++;
-    if(e.key==='ArrowLeft')p[0]--;
-    if(e.key==='ArrowRight')p[0]++;
-    if(!inside(p))return;
-    if(e.key.toLowerCase()==='x'){
-      remember();stroke(plane(),p,p,!seeds[plane()].has(E.key(...p)));frameZero();
-    }
-    hover=p;
-    const v=view(canvas);
-    if(Math.abs(p[0]-center[0])*v.s>v.w/2-8||Math.abs(p[1]-center[1])*v.s>v.h/2-8)center=p.slice();
-    display()
-  }
+  });
 }
 names.forEach((name,i)=>{
   const el=$('plane').content.firstElementChild.cloneNode(true);
@@ -465,7 +476,7 @@ names.forEach((name,i)=>{
   window.EditorInput.bindLayer(tab,()=>{
     finishStroke();
     active=i;hover=null;
-    if(tool==='pan')setTool('draw');
+    if(!watching&&tool==='pan')setTool('draw');
     layout();paint();
     const target=fields===1?stack:canvas;
     target.focus({preventScroll:true});
@@ -535,7 +546,7 @@ window.LifeImages.mount({
   colors,hues,slider,library,
   pause(){stop();morph.pausePreview()},
   canOpen:()=>!pointer&&!dialogs.some(d=>d.open),
-  settings:()=>({active,limit:options.size||128,preview:!!savedView}),
+  settings:()=>({active,limit:options.size||128,preview:!!savedView||watching}),
   place(layers,title,here){
     if(!here){
       openImage(title,layers);
@@ -713,11 +724,17 @@ document.addEventListener('keydown',e=>{
   if(savedView||pointer||dialogs.some(d=>d.open)||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.key===' '&&e.target.tagName==='BUTTON')return;
+  if(watching&&['d','e','m','h'].includes(e.key.toLowerCase()))return;
   const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(V.step),'=':()=>zoomBy(V.step),'-':()=>zoomBy(1/V.step)};
   const action=actions[e.key.toLowerCase()];
   if(action){e.preventDefault();action()}
 });
 load('blank');
+touchLayout.addEventListener('change',()=>{
+  if(docs.active.playback){
+    finishStroke();hover=null;layout();display();
+  }
+});
 const resize=new ResizeObserver(paint);
 for(const c of cards)resize.observe(c.canvas);
 resize.observe(stack);

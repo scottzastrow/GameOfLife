@@ -20,6 +20,8 @@ Choose **Begin** to open a single large blank canvas at tick zero. Under **Draw 
 
 **View 1** shows all three colors together. **View 3** separates them into three editable canvases. Both show the same simulation. Switching views while it runs preserves every cell, pending birth, clock and link.
 
+**Scrolling on mobile** — After pressing **Play**, swipe up or down over any canvas to scroll. In **View 3**, you can also tap A, B or C to jump to a layer. **Pause** holds the frame for inspection and keeps drawing locked. Tap **Stop** to return to tick zero and edit your starting cells again.
+
 **Loop** and **Overlap** start enabled. Give each color a pattern for all three to interact in this mode. An empty layer stays empty under Overlap. **Birth transfer** allows new births to populate an empty layer.
 
 ## Layered, interconnected realities
@@ -153,7 +155,7 @@ The default grid has no fixed edges. The **Original** example selects a 13 × 13
 
 ### Continuous playback
 
-**Play** keeps the tick counter advancing even on a blank grid, after extinction or when a pattern stops changing. The **∞** indicator means there is no final tick. The simulation never restarts or adds cells on its own to keep things moving. **Pause** stops the clock. Editing, changing the simulation rules or opening help also pauses playback.
+**Play** keeps the tick counter advancing even on a blank grid, after extinction or when a pattern stops changing. The **∞** indicator means there is no final tick. The simulation never restarts or adds cells on its own to keep things moving. **Pause** stops the clock. Changing the simulation rules or opening help also pauses playback. On wide screens without touch input, editing during playback still pauses the clock and makes the current frame the new starting point.
 
 The speed setting is a target. Large generations are computed in batches so the browser can process input between batches. The previous generation stays visible until the next one is complete. Background tabs can be suspended by the browser, and an unbounded growing pattern can eventually exhaust device memory.
 

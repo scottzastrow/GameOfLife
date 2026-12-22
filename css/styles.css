@@ -80,6 +80,10 @@ canvas:focus-visible{outline-offset:-3px}
 .pattern svg:first-child{width:16px}
 .hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#a1aec5;font-size:.9rem;pointer-events:none;white-space:nowrap}
 .tools{gap:10px;margin-block:clamp(13px,1.8vh,23px)}
+/* A swipe anywhere on a playing or paused board belongs to the page. */
+.watching .boards canvas{touch-action:manipulation;cursor:default}
+#watchHint,.watching .tools>:is([role=group],#undo,#clear){display:none}
+.watching #watchHint{display:flex;align-items:center;height:44px;font-size:.85rem;color:var(--mute);margin-right:6px}
 .tools .group button{font-size:.87rem;gap:7px}
 .tools .group button:not([aria-pressed=true]){color:#b4bfd0}
 #zoom{margin-left:auto}
@@ -232,6 +236,9 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
 @media(max-width:760px) and (max-height:780px){
   .transport{position:static}
   .boards[data-n="1"] .stage{height:clamp(190px,calc(100svh - 450px),350px)}
+}
+@media(max-width:760px) and (min-height:440px){
+  .watching .transport{position:sticky}
 }
 @media(min-width:761px) and (max-width:1150px){
   #coupling .label{display:none}

@@ -13,6 +13,14 @@
     }
     host.addEventListener('blur',()=>{if(current())finish()});
   }
+  // Leave the browser's default scrolling intact before any stroke can start.
+  function bindCanvas(canvas,readOnly,handlers){
+    for(const [event,handle] of Object.entries(handlers)){
+      canvas.addEventListener(event,e=>{
+        if(!readOnly())handle(e);
+      });
+    }
+  }
   function bindLayer(button,select){
     let press=null,handled=false;
     button.addEventListener('pointerdown',e=>{
@@ -39,7 +47,7 @@
       if(!duplicate)select();
     });
   }
-  const api={bindLayer,bindStrokeEnd};
+  const api={bindCanvas,bindLayer,bindStrokeEnd};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.EditorInput=api;
 })(globalThis);

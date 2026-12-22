@@ -720,3 +720,28 @@ test('a stroke ends on finger lift, cancellation, capture loss or window blur, o
     assert.equal(completed,1);
   }
 });
+
+test('read-only boards leave scroll and touch events to the browser until editing is restored',()=>{
+  let locked=false;
+  const edits=[];
+  const events=['pointerdown','pointermove','keydown','wheel'];
+  const boards=Array.from({length:4},(_,i)=>{
+    const canvas=new EventTarget();
+    editorInput.bindCanvas(canvas,()=>locked,Object.fromEntries(events.map(type=>[type,e=>{
+      edits.push([i,type]);e.preventDefault();
+    }])));
+    return canvas;
+  });
+  assert.equal(dispatch(boards[0],'pointerdown',{pointerType:'touch'}),true);
+  locked=true;
+  for(const canvas of boards){
+    for(const type of events){
+      assert.equal(dispatch(canvas,type,{pointerType:'touch',key:'x',deltaY:120}),false);
+    }
+    assert.equal(dispatch(canvas,'wheel',{deltaY:-120}),false);
+  }
+  assert.deepEqual(edits,[[0,'pointerdown']]);
+  locked=false;
+  assert.equal(dispatch(boards[3],'pointerdown',{pointerType:'touch'}),true);
+  assert.deepEqual(edits.at(-1),[3,'pointerdown']);
+});
