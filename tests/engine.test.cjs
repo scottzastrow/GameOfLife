@@ -1,0 +1,101 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../js/life.js');
+const {seed,setup} = require('../js/patterns.js');
+
+function simulate(name, count, mode, ticks, extra={}) {
+  const {boards,opts}=setup(name);
+  Object.assign(opts,{count,mode},extra);
+  let s=E.initial(boards,opts);
+  for(let i=0;i<ticks;i++)s=E.advance(s,opts);
+  return s.layers;
+}
+function counts(...args){return simulate(...args).map(l=>l.living.size)}
+test('all local neighborhoods with and without a ninth neighbor',()=>{
+  for(let n=0;n<512;n++){
+    const board=new Set();
+    let count=0;
+    for(let b=0;b<9;b++)if(n&(1<<b)){
+      const x=b%3-1,y=Math.floor(b/3)-1;
+      board.add(E.key(x,y));if(b!==4)count++;
+    }
+    const live=k=>k===3||(k===2&&Boolean(n&16));
+    const classic=E.evolve(board),coupled=E.evolve(board,0,new Set(['0,0']));
+    assert.equal(classic.living.has('0,0'),live(count));
+    assert.equal(coupled.living.has('0,0'),live(count+1));
+    assert.equal(coupled.changed.has('0,0'),live(count)!==live(count+1));
+  }
+});
+test('a single plane follows Life even when feedback was selected',()=>{
+  for(const mode of ['isolated','feedback','chain']){
+    const b=simulate('contact',1,mode,20);
+    assert.equal(b.length,1);
+    assert.deepEqual(b[0].living,seed('Blinker'));
+  }
+});
+test('independent clocks update only on due ticks',()=>{
+  assert.deepEqual(simulate('orbit',3,'feedback',11).map(l=>l.turns),[11,5,3]);
+  assert.deepEqual(simulate('orbit',2,'feedback',11,{periods:[2,5]}).map(l=>l.turns),[5,2]);
+});
+test('the blinker and two blocks stay independent in isolation',()=>{
+  for(const name of ['classic','contact']){
+    assert.deepEqual(counts(name,3,'isolated',60),[3,4,4]);
+    assert.deepEqual(simulate(name,3,'isolated',60).map(l=>l.living),setup(name).boards);
+  }
+});
+test('unbounded overlap reproduces the first tick and earlier 60-tick run',()=>{
+  assert.deepEqual(counts('contact',3,'feedback',1),[5,4,4]);
+  assert.deepEqual(counts('contact',3,'feedback',10),[5,4,6]);
+  assert.deepEqual(counts('contact',3,'feedback',60),[31,0,16]);
+  assert.deepEqual(counts('contact',3,'chain',1),[3,4,4]);
+});
+test('13 by 13 original birth transfer matches previous checkpoints',()=>{
+  assert.deepEqual(counts('classic',3,'chain',60),[3,13,38]);
+  assert.deepEqual(counts('classic',3,'feedback',10),[5,16,10]);
+  assert.deepEqual(counts('classic',3,'feedback',60),[54,74,71]);
+});
+test('two planes in feedback see each other, never an inactive plane',()=>{
+  const {opts,boards}=setup('contact');opts.count=2;
+  assert.deepEqual([E.source(0,opts),E.source(1,opts)],[1,0]);
+  const frame=E.initial(boards,opts);
+  boards[2]=seed('Random');
+  assert.deepEqual(frame,E.initial(boards,opts));
+  opts.mode='chain';assert.deepEqual([E.source(0,opts),E.source(1,opts)],[-1,0]);
+});
+test('queues honor latency and do not forward received cells',()=>{
+  const {opts}=setup('classic');
+  opts.periods=[1,2,3];opts.mode='chain';
+  const initial=E.initial([seed('Blinker'),new Set(),new Set()],opts);
+  const one=E.advance(initial,opts),two=E.advance(one,opts);
+  assert.equal(initial.layers[1].queued.size,0);
+  assert.equal(one.layers[1].living.size,0);
+  assert.equal(one.layers[1].queued.size,2);
+  assert.equal(two.layers[1].living.size,2);
+  assert.equal(two.layers[2].queued.size,0);
+  assert.equal(E.advance(two,opts).layers[2].living.size,0);
+});
+test('only a birth transfer can start a completely empty plane',()=>{
+  const {opts}=setup('contact');opts.count=2;opts.mode='chain';
+  for (const effect of ['overlap','births']){
+    opts.effect=effect;
+    let f=E.initial([seed('Blinker'),new Set()],opts);
+    for(let j=1;j<=2;j++)f=E.advance(f,opts);
+    assert.equal(f.layers[1].living.size,effect==='overlap'?0:2);
+  }
+});
+test('feedback is simultaneous and cannot mutate a saved frame',()=>{
+  const {opts,boards}=setup('orbit');opts.periods=[1,1,1];
+  const a=E.initial(boards,opts),copy=structuredClone(a);
+  const next=E.advance(a,opts);
+  const rotated=E.advance(E.initial([boards[1],boards[2],boards[0]],opts),opts);
+  assert.deepEqual(a,copy);
+  assert.deepEqual(rotated.layers,[next.layers[1],next.layers[2],next.layers[0]]);
+});
+test('wraparound is optional and gliders travel beyond a finite display',()=>{
+  assert.equal(E.key(7,-7,13),'-6,6');assert.equal(E.key(7,-7),'7,-7');
+  const far=E.translate(seed('Glider'),1000000,-1000000);
+  let b=far;
+  for(let i=0;i<400;i++)b=E.evolve(b).living;
+  assert.deepEqual(b,E.translate(far,100,100));
+});
