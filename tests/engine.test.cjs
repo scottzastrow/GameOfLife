@@ -17,6 +17,36 @@ function simulate(name, count, mode, ticks, extra={}) {
   return s.layers;
 }
 function counts(...args){return simulate(...args).map(l=>l.living.size)}
+test('blank opens three independently editable planes at tick zero',()=>{
+  const {boards,opts}=setup('blank');
+  const frame=E.initial(boards,opts);
+  assert.equal(frame.tick,0);
+  assert.deepEqual(frame.layers.map(l=>l.living.size),[0,0,0]);
+  assert.deepEqual(opts.periods,[1,2,3]);
+  assert.equal(opts.mode,'feedback');
+  assert.equal(opts.effect,'overlap');
+  boards[0].add('0,0');
+  assert.deepEqual(boards.map(b=>b.size),[1,0,0]);
+  assert.deepEqual(E.advance(frame,opts).layers.map(l=>l.living.size),[0,0,0]);
+});
+test('one edit to C reaches A at tick one and B at tick two',()=>{
+  const {boards,opts}=setup('blank');
+  for(const board of boards)for(const cell of seed('Blinker'))board.add(cell);
+  let original=E.initial(boards,opts);
+  boards[2].delete('1,0');
+  let edited=E.initial(boards,opts);
+  for(let tick=1;tick<=3;tick++){
+    original=E.advance(original,opts);
+    edited=E.advance(edited,opts);
+    if(tick===1){
+      assert.notDeepEqual(original.layers[0].living,edited.layers[0].living);
+      assert.deepEqual(original.layers[1].living,edited.layers[1].living);
+    }
+    if(tick===2)assert.notDeepEqual(original.layers[1].living,edited.layers[1].living);
+  }
+  assert.deepEqual(original.layers.map(l=>l.living.size),[4,3,5]);
+  assert.deepEqual(edited.layers.map(l=>l.living.size),[3,2,2]);
+});
 test('all local neighborhoods with and without a ninth neighbor',()=>{
   for(let n=0;n<512;n++){
     const board=new Set();

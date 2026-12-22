@@ -14,15 +14,15 @@
   <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how feedback changes their future.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=2">
-  <script defer src="js/life.js?v=2"></script>
-  <script defer src="js/patterns.js?v=2"></script>
-  <script defer src="js/app.js?v=2"></script>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <script defer src="js/life.js?v=3"></script>
+  <script defer src="js/patterns.js?v=3"></script>
+  <script defer src="js/app.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap">
   <div class="brand">
-    <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="#ffb16a" d="M1 26 18 17 35 26 18 35Z"/><path fill="#ae92ff" stroke="#0d1016" stroke-width="1.6" d="M0 18 18 8 36 18 18 28Z"/><path fill="#61ecc8" stroke="#0d1016" stroke-width="1.6" d="M0 10 18 0 36 10 18 20Z"/></svg>
+    <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><g id="planesMark"><path fill="#ffb16a" d="M1 26 18 17 35 26 18 35Z"/><path fill="#ae92ff" stroke="#0d1016" stroke-width="1.6" d="M0 18 18 8 36 18 18 28Z"/><path fill="#61ecc8" stroke="#0d1016" stroke-width="1.6" d="M0 10 18 0 36 10 18 20Z"/></g></svg>
     <h1>Life Planes</h1><span class="sub">Conway’s Game of Life</span>
   </div>
   <nav>
@@ -115,6 +115,11 @@
     </label>
   </footer>
 </main>
+<dialog id="welcome" aria-labelledby="welcomeText">
+  <svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true"><use href="#planesMark"/></svg>
+  <p id="welcomeText"><strong>Three independent planes</strong> use the simple mathematics of John Conway’s <i>Game of Life</i> to show how a change in one can affect them all.</p>
+  <button id="begin" autofocus>Begin</button>
+</dialog>
 <dialog id="about" aria-labelledby="aboutTitle" aria-describedby="aboutQuestion">
   <div class="modalbar">
     <span class="aboutLabel"><i data-icon="stack"></i> About Life Planes</span>
@@ -146,7 +151,8 @@
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="modalbar"><h2 id="guideTitle">How Life Planes works</h2><button class="flat" aria-label="Close" id="close"><i data-icon="close"></i></button></div>
   <div class="article">
-    <p>Start with <b>Examples</b> and choose <b>Overlap test</b>. Step once. The blinker in A gains two cells because of C. Switch to <b>Isolated</b> at the same tick to see what would have happened without that contact.</p>
+    <p>Draw three cells in a row across the center of each plane, or choose <b>Blinker</b> from each plane’s <b>Pattern</b> menu. Press <b>Step</b> three times. With the starting settings, A, B and C have 4, 3 and 5 live cells.</p>
+    <p>Press <b>Reset</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
     <p>Each plane uses Conway’s rules. An empty cell is born with three live neighbors. A live cell survives with two or three. Each plane has its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
     <p><b>Isolated</b> keeps all planes independent. <b>One-way</b> sends A to B, then B to C. <b>Feedback</b> also links the last plane back to A. Two planes in feedback influence one another. One plane always runs classic Life.</p>

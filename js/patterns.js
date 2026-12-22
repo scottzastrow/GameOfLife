@@ -38,6 +38,10 @@
   }
   function setup(name){
     const opts={count:3,periods:[1,2,3],mode:'feedback',effect:'overlap',size:0};
+    if(name==='blank'||name==='random'){
+      const boards=Array.from({length:opts.count},()=>seed(name==='blank'?'Empty':'Random'));
+      return {opts,boards};
+    }
     let boards=['Bloom','Vortex','Lattice'].map(seed);
     if(name==='classic'||name==='contact'){
       boards=[seed('Blinker'),new Set(['0,-2','1,-2','0,-1','1,-1']),new Set(['-2,-1','-1,-1','-2,0','-1,0'])];
@@ -48,7 +52,6 @@
       boards[1]=new Set(['-2,0','-1,0','-3,1','-2,1','-1,2']);
       boards[2]=seed('Pulsar');
     }
-    if(name==='blank'||name==='random')boards=boards.map(()=>seed(name==='blank'?'Empty':'Random'));
     return {opts,boards};
   }
   // A disappears on the first update. Only the linked block can feel its presence.

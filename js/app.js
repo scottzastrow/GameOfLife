@@ -469,17 +469,17 @@ function illustrate(t){
 }
 $('demoTime').oninput=e=>illustrate(+e.target.value);
 $('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
-const about=$('about'),guide=$('guide');
-const seenKey='life-planes.intro.v1';
+const welcome=$('welcome'),about=$('about'),guide=$('guide');
+const dialogs=[welcome,guide,about];
+$('begin').onclick=()=>welcome.close();
 function showAbout(){
   if(about.open)return;
-  stop();if(guide.open)guide.close();
+  stop();welcome.close();guide.close();
   illustrate(0);about.showModal();about.scrollTop=0;
 }
 $('aboutButton').onclick=showAbout;
 $('explore').onclick=$('closeAbout').onclick=()=>about.close();
 about.onclose=()=>{
-  try{localStorage.setItem(seenKey,'seen')}catch{}
   if(location.hash==='#about'){
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   }
@@ -487,23 +487,22 @@ about.onclose=()=>{
 window.addEventListener('hashchange',()=>{if(location.hash==='#about')showAbout()});
 $('help').onclick=()=>{stop();guide.showModal();guide.scrollTop=0};
 $('close').onclick=()=>guide.close();
-for(const dialog of [guide,about])dialog.onclick=e=>{
+for(const dialog of dialogs)dialog.onclick=e=>{
   const r=dialog.getBoundingClientRect();
   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
 };
 document.addEventListener('keydown',e=>{
-  if(pointer||guide.open||about.open||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
+  if(pointer||dialogs.some(d=>d.open)||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.key===' '&&e.target.tagName==='BUTTON')return;
   const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(1.25),'=':()=>zoomBy(1.25),'-':()=>zoomBy(.8)};
   const action=actions[e.key.toLowerCase()];
   if(action){e.preventDefault();action()}
 });
-load('orbit');
+load('blank');
 const resize=new ResizeObserver(paint);
 for(const c of cards)resize.observe(c.canvas);
 resize.observe(stack);
-let seen=false;
-try{seen=localStorage.getItem(seenKey)==='seen'}catch{}
-if(!seen||location.hash==='#about')showAbout();
+if(location.hash==='#about')showAbout();
+else welcome.showModal();
 })();

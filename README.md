@@ -6,7 +6,9 @@
 
 [Play Life Planes](https://scottzastrow.github.io/GameOfLife/)
 
-Run up to three interacting versions of Conway’s Game of Life. Each plane has its own clock. Drag one pattern relative to the others to see when a shared position changes a birth or a death.
+Three independent planes use the simple mathematics of John Conway’s Game of Life to show how a change in one can affect them all.
+
+Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Feedback and Overlap start enabled. Draw a pattern on each plane so that cells at shared positions can influence one another. The old starting layout is available under **Examples → Constellations**.
 
 ## Layered, interconnected realities
 
@@ -18,9 +20,16 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 ## Run locally
 
-Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory, so reloading the page restores the default example. The browser remembers only whether you dismissed the introduction. Choose **About** to open it again.
+Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Reloading the main page brings back the brief welcome and three empty planes. Choose **About** for the credits and interactive demonstration.
 
 ## First experiment
+
+1. Draw a horizontal row of three cells at the center of each plane. You can also select **Blinker** in each plane’s **Pattern** menu.
+2. Press **Step** three times. A, B and C now have 4, 3 and 5 live cells.
+3. Press **Reset** and click the rightmost cell on C to remove it.
+4. Step three times again. A changes on the first tick and B on the second. By the third tick, all three outcomes differ from the first run. The counts are now 3, 2 and 2.
+
+## Compare linked and isolated planes
 
 1. Choose **Examples** and then **Overlap test · 3, 4, 4**.
 2. Press **Step** once. Plane A now has five live cells. Two of its outcomes changed because of plane C.

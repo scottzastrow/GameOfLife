@@ -198,9 +198,16 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
   .boards[data-n] .stage,.mix .stage{max-height:calc(100svh - 508px)}
 }
 
-/* The introduction contains an independent five-tick experiment. */
+/* Keep the opening brief. The five-tick experiment lives in About. */
 body:has(dialog[open]){overflow:hidden}
 dialog .modalbar{z-index:2}
+#welcome{width:min(91vw,500px);padding:clamp(24px,5vw,36px);text-align:center;box-shadow:0 24px 84px #0009}
+#welcome::backdrop{background:#05080f99;backdrop-filter:blur(2px)}
+#welcome svg{margin:0 auto 20px}
+#welcomeText{font-size:clamp(1.09rem,3vw,1.32rem);line-height:1.45;letter-spacing:-.02em;text-wrap:balance}
+#welcomeText strong{color:var(--a);font-weight:650}
+#welcomeText i{white-space:nowrap}
+#begin{margin-top:24px;min-width:124px}
 #about{width:min(94vw,588px);max-height:94dvh;background:#151a24;box-shadow:0 30px 94px #0008}
 #about::backdrop{background:#05080fc4;backdrop-filter:blur(6px)}
 #about .modalbar{padding:10px 20px 10px 26px;background:#151a24}
@@ -229,8 +236,8 @@ dialog .modalbar{z-index:2}
 #demoStep:hover{background:#2e5250}
 #demoNote{font-size:.94rem;line-height:1.4;min-height:2.8em;color:#d4dded;margin-top:9px}
 .byConway p{font-size:.87rem;max-width:265px}
-#explore{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
-#explore:hover{background:#98ffe4}
+#begin,#explore{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
+#begin:hover,#explore:hover{background:#98ffe4}
 @media(max-height:790px){
   #about .modalbar{padding-block:6px}
   .intro{padding-block:14px 17px}
