@@ -26,19 +26,33 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 ## Run locally
 
-Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Choose **About** for the credits and interactive demonstration.
+Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Named objects and the welcome preference use browser storage. Choose **About** for the credits and interactive demonstration.
 
-## Morph between two presets
+## Two MVO histories
 
-[Open Flower → Butterfly](https://scottzastrow.github.io/GameOfLife/#morph) or choose **Morph**. The default transition takes six seconds. You can select any two different presets from Flower, Butterfly, Tree, Human, DNA helix, Snowflake, Spiral galaxy and Gopher.
+[Watch Flower → Butterfly](https://scottzastrow.github.io/GameOfLife/#mvo) plays a repeating example. With reduced motion enabled, press **Play morph** to start. [Open Morph paused](https://scottzastrow.github.io/GameOfLife/#morph) to select two objects. The eight built-in choices are Flower, Butterfly, Tree, Human, DNA helix, Snowflake, Spiral galaxy and Gopher.
 
-1. Set **Duration** from 1 to 60 seconds, then press **Play morph**. The arrow button reverses the path. Switch between **View 1** and **View 3** to inspect how the colors move.
-2. Drag the slider to stop anywhere or choose **Halfway** for an exact 50% blend.
-3. **Use as start** replaces your drawing with that frame at generation zero. Press **Play** to let the Life rules take over. **Undo** restores the previous drawing. **Exit morph** leaves your drawing intact and resumes playback if it was running.
+Each object is a complete set of mint, violet and orange planes (MVO). Both start at tick zero and evolve under the same Life engine as the drawing canvas. Morph uses the current clocks, coupling, interaction rule and grid boundaries. The default is a mint → violet → orange → mint loop with overlap and clocks of 1, 2 and 3 ticks.
 
-Life pauses during the preview. Within each color, the Hungarian algorithm pairs pixels to minimize the total squared distance traveled. When the counts differ, some routes share a start or end point. For a fraction of elapsed time `t`, each route moves a fraction `3t² − 2t³` toward its destination. At half time every route is exactly halfway. Pausing snaps positions to the nearest grid cell. Same-color arrivals merge, while different colors retain their own cells and appear white together. Once you start Life, the destination has no further influence.
+1. **Ticks** chooses how long each object evolves. **Duration** controls how quickly you watch the recordings. The default is 100 ticks in 10 seconds.
+2. Press **Play morph**. The first recording runs forward. The second runs backward from its last recorded tick. **Repeat** plays back and forth with a brief pause at each end. The swap button reverses the pair.
+3. Scrub the timeline or press **Halfway**. Switch between **View 1** and **View 3** at any time to inspect the same cells.
+4. **Use as start** copies the union of all contributing cells into the three editable layers at full strength and tick zero. **Undo** restores the previous drawing. **Exit morph** leaves your drawing untouched and resumes Life if it was running.
 
-For a repeatable experiment, start with the default Flower → Butterfly pairing and select **Halfway**. The unbounded grid starts with 78 mint, 110 violet and 57 orange cells. With the initial clocks and Loop settings, one **Step** changes mint to 63. Rewind and try another starting time.
+At timeline fraction `t`, the first recording contributes weight `1 − t` and the second contributes `t`. Their ticks add to the selected length. At 25% of a 100-tick run, you see 75% of the first object's tick 25 plus 25% of the second object's tick 75. The blend changes brightness at fixed grid coordinates. An occupied site shared by the same color in both histories remains bright. A cell can only appear where at least one contributing recording has a live cell. If both die out the middle can be empty. Reversal reads saved states because a Life update can lose information.
+
+**Link objects** is an optional extension, off by default. It records an independent reference history for each object, then evolves both again. At tick `k` of the second pass a cell can count a live cell of the same color and position at tick `N − k` of the opposite reference as one additional neighbor. For `u = k/N`, the fraction of eligible sites follows `4u(1 − u)`. A fixed spatial threshold gives repeatable whole-neighbor counts. All sites qualify at halfway. Both sides use the original recordings as references, so computation order never changes the result. A change in survival can persist after the link weakens.
+
+To reproduce the default midpoint, select Flower and Butterfly, disable **Link objects** and choose **Halfway**. At tick 50 the flower has 23 mint, 52 violet and 66 orange cells. The butterfly has 24, 116 and 45. After merging matching sites, **Use as start** gives 47, 155 and 102. One **Step** changes mint to 48. Violet and orange are still waiting for their clocks.
+
+## Make an MVO object
+
+Draw on all three colors and choose **Save object** in the editing toolbar. Alternatively open **Import image**, choose a file or a preset and select **Save object** in the preview. A single image or three separate layers can supply the cells. You can also add the image to the canvas, draw missing colors and save the result.
+
+- Give the object a unique name. Use at least one live cell per color within a 128 × 128 area. Coordinates shared by two or three colors keep all their separate memberships.
+- Named objects are stored locally in the current browser and site. Reloading or resetting preserves them. Clearing site data removes them. **Import image → My objects** lets you preview, place or delete them.
+- Save two objects in succession to preselect them in Morph. Both menus also include all saved objects. On the 13 × 13 grid, choose objects whose coordinates fit from −6 to 6 on both axes. Switch to the unbounded grid for larger objects.
+- When authoring in a pixel editor, use a transparent background and the three palette values below. PNG preserves the colors exactly.
 
 ## Pixel Art Import Standard v1.0
 
@@ -123,7 +137,9 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/timeline.js` | Continuous playback, incremental updates and rolling history |
 | `js/patterns.js` | Presets and repeatable examples |
 | `js/pixel-art.js` | Eight original three-color patterns and palette |
-| `js/morph.js` | Pixel matching, timed preview and frame selection |
+| `js/objects.js` | MVO validation, named local objects and thumbnails |
+| `js/histories.js` | Life recordings, optional cross-object influence and blending |
+| `js/morph.js` | Object selection, playback controls and frame selection |
 | `js/image-import.js` | Local image sampling, color separation and preview |
 | `js/app.js` | Color layers, canvas views, editing and playback |
 | `tests/engine.test.cjs` | Engine regression tests |

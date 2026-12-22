@@ -26,6 +26,7 @@ Object.assign(icons,{
   down:'<path d="m6 9 6 6 6-6"/>',
   move:'<path d="M12 3v18M3 12h18M8.5 6.5 12 3l3.5 3.5m-7 11L12 21l3.5-3.5m-9-9L3 12l3.5 3.5m11-7L21 12l-3.5 3.5"/>',
   pan:icons.hand,
+  save:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M7 21v-8h10v8"/>',
   morph:'<circle cx="6" cy="12" r="4"/><path d="M10 5h2m-2 14h2m2-11h7v8h-7z"/>',
   swap:'<path d="M3 8h18l-5-5M21 16H3l5 5"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m3 17 5-5 3 3 5-6 5 6"/>',
@@ -216,19 +217,20 @@ function render(canvas,layer,color,mixed){
   for(const p of layer.living){
     const [i,j]=E.xy(p),a=x+i*s,b=y+j*s;
     if(a< -s||b< -s||a>w+s||b>h+s)continue;
-    visible.push([a-size/2,b-size/2,mixed?mixed.get(p):color]);
+    visible.push([a-size/2,b-size/2,mixed?mixed.get(p):color,layer.alpha?.get(p)??1]);
   }
   if(s>5&&visible.length<1300){
     ctx.globalAlpha=.26;ctx.shadowBlur=Math.min(20,s*1.05)*ratio;
-    for(const [a,b,tint] of visible){ctx.shadowColor=ctx.fillStyle=tint;ctx.fillRect(a,b,size,size)}
+    for(const [a,b,tint,alpha] of visible){ctx.globalAlpha=.26*alpha;ctx.shadowColor=ctx.fillStyle=tint;ctx.fillRect(a,b,size,size)}
     ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.shadowColor='transparent';
   }
-  for(const [a,b,tint] of visible){
-    ctx.fillStyle=tint;
+  for(const [a,b,tint,alpha] of visible){
+    ctx.globalAlpha=alpha;ctx.fillStyle=tint;
     if(size>5&&ctx.roundRect){
       ctx.beginPath();ctx.roundRect(a,b,size,size,Math.min(3,size*.17));ctx.fill()
     }else ctx.fillRect(a,b,size,size)
   }
+  ctx.globalAlpha=1;
   if(!mixed){
     ctx.fillStyle='#ffffff';ctx.strokeStyle='#e3ebff';ctx.lineWidth=Math.max(1,Math.min(2,size*.12));
     for(const p of layer.changed){
@@ -247,8 +249,10 @@ function paint(){
   const frame=morphFrame||current();
   $('magnification').textContent=Math.round(100*zoom)+'%';
   if(!$('mix').hidden){
-    const mixed=new Map();let shared=0;
-    frame.layers.forEach((l,i)=>{
+    const mixed=frame.mixed||new Map();let shared=0;
+    if(frame.mixed){
+      for(const p of mixed.keys())if(frame.layers.filter(l=>l.living.has(p)).length>1)shared++;
+    }else frame.layers.forEach((l,i)=>{
       for(const p of l.living){
         if(mixed.has(p)&&mixed.get(p)!=='#ffffff')shared++;
         mixed.set(p,mixed.has(p)?'#ffffff':colors[i]);
@@ -256,7 +260,7 @@ function paint(){
     });
     $('shared').textContent=fmt(shared)+' shared';
     $('mixHint').hidden=!!mixed.size;
-    $('mixHint').textContent=running||frame.tick?'No live cells':'Pick a color above and draw here';
+    $('mixHint').textContent=morphFrame||running||frame.tick?'No live cells':'Pick a color above and draw here';
     render(stack,{living:mixed.keys()},colors[active],mixed);
   }
   frame.layers.forEach((layer,i)=>{
@@ -511,9 +515,18 @@ function illustrate(t){
 $('demoTime').oninput=e=>illustrate(+e.target.value);
 $('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
 const welcome=$('welcome'),about=$('about'),guide=$('guide'),rules=$('rules');
-const dialogs=[welcome,guide,about,rules,$('importer')];
+const dialogs=[welcome,guide,about,rules,$('importer'),$('objectDialog')];
+const library=window.MvoObjects.mount({
+  pause:stop,
+  capture:()=>current().layers.map(l=>Array.from(l.living,E.xy)),
+  onSaved(item){
+    $('importer').close();
+    morph.prefer(item.id);
+    tell('Saved “'+item.name+'”. Open Morph to try it.',5500);
+  }
+});
 window.LifeImages.mount({
-  colors,hues,slider,pause:stop,
+  colors,hues,slider,library,pause:stop,
   canOpen:()=>!savedView&&!pointer&&!dialogs.some(d=>d.open),
   settings:()=>({active,limit:options.size||128}),
   place(layers){
@@ -527,28 +540,28 @@ window.LifeImages.mount({
   }
 });
 
-window.LifeMorph.mount({
-  sprites:window.PixelArt.sprites,slider,icon,
+const morph=window.LifeMorph.mount({
+  sprites:window.PixelArt.sprites,slider,icon,library,
   begin(){
     if(pointer||dialogs.some(d=>d.open))return 0;
     savedView={zoom,center,span,running,fields};
     stop();hover=null;zoom=1;center=[0,0];
     tell('');layout();
-    return options.size||128;
+    return {limit:options.size||128,options};
   },
-  draw(boards,extent){
+  draw(view,extent){
     span=options.size?options.size+1:extent;
-    morphFrame={layers:boards.map((living,i)=>{
+    morphFrame={mixed:window.LifeMorph.composite(view),layers:view.boards.map((living,i)=>{
       const count=fmt(living.size);
       cards[i].pop.textContent=count+' cells';
       cards[i].total.textContent=count;cards[i].total.title=hues[i]+' · '+count+' cells';
       cards[i].hint.hidden=true;
-      return {living,changed:new Set()};
+      return {living,alpha:view.alphas[i],changed:new Set()};
     })};
     paint();
   },
   end(boards){
-    if(location.hash==='#morph'){
+    if(['#mvo','#morph'].includes(location.hash)){
       try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     }
     const old=savedView;
@@ -659,7 +672,7 @@ about.onclose=()=>{
 };
 function showLinkedMode(){
   if(location.hash==='#about'){showAbout();return true}
-  if(location.hash!=='#morph')return false;
+  if(!['#mvo','#morph'].includes(location.hash))return false;
   if(!savedView){
     for(const dialog of dialogs)dialog.close();
     $('morphButton').click();

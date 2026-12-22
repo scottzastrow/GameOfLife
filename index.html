@@ -14,14 +14,16 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=8">
-  <script defer src="js/life.js?v=4"></script>
+  <link rel="stylesheet" href="css/styles.css?v=9">
+  <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=3"></script>
   <script defer src="js/pixel-art.js?v=1"></script>
-  <script defer src="js/image-import.js?v=2"></script>
-  <script defer src="js/morph.js?v=1"></script>
-  <script defer src="js/app.js?v=9"></script>
+  <script defer src="js/image-import.js?v=3"></script>
+  <script defer src="js/objects.js?v=1"></script>
+  <script defer src="js/histories.js?v=1"></script>
+  <script defer src="js/morph.js?v=2"></script>
+  <script defer src="js/app.js?v=10"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -30,7 +32,7 @@
     <h1>Life Planes</h1><span class="sub">Conway’s Game of Life</span>
   </div>
   <nav>
-    <button id="morphButton" title="Transform one pixel pattern into another" aria-label="Morph"><i data-icon="morph"></i><span>Morph</span></button>
+    <button id="morphButton" title="Blend two histories of Life" aria-label="Morph"><i data-icon="morph"></i><span>Morph</span></button>
     <button id="importButton" aria-haspopup="dialog" aria-controls="importer" aria-label="Import image" title="Turn an image into living cells"><i data-icon="image"></i><span>Import image</span></button>
     <label class="picker examples"><i data-icon="examples"></i><span>Examples</span><i data-icon="down"></i>
       <select id="examples" aria-label="Load example">
@@ -54,12 +56,12 @@
     </div>
     <div class="morphOnly morphOptions">
       <label>From <span class="artChoice"><canvas id="fromArt" aria-hidden="true"></canvas><select id="morphFrom" aria-label="From pattern"></select></span></label>
-      <button id="swapArt" class="flat" aria-label="Reverse morph" title="Reverse the path"><i data-icon="swap"></i></button>
+      <button id="swapArt" class="flat" aria-label="Reverse morph" title="Swap the two histories"><i data-icon="swap"></i></button>
       <label>To <span class="artChoice"><canvas id="toArt" aria-hidden="true"></canvas><select id="morphTo" aria-label="To pattern"></select></span></label>
       <label class="duration">Duration
         <select id="morphDuration" aria-label="Morph duration">
-          <option value="1">1 s</option><option value="3">3 s</option><option value="6" selected>6 s</option>
-          <option value="10">10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option>
+          <option value="1">1 s</option><option value="3">3 s</option><option value="6">6 s</option>
+          <option value="10" selected>10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option>
         </select>
       </label>
     </div>
@@ -106,13 +108,24 @@
     </article>
   </template>
   <section class="morphOnly morphPlayback" aria-label="Morph preview">
+    <div class="morphReadout">
+      <div><b id="firstName"></b><span id="firstTick"></span></div>
+      <div><b id="lastName"></b><span id="lastTick"></span></div>
+    </div>
     <div class="morphBar">
       <button id="morphPlay">Play morph</button>
       <div class="morphTrack"><input id="morphTime" aria-label="Morph progress" type="range" min="0" max="1000" value="0"><output id="morphPercent" for="morphTime">0%</output></div>
       <button id="halfway" title="Pause halfway through the transformation">Halfway</button>
-      <button id="useMorph">Use as start</button>
+      <button id="useMorph" title="Start Life with every visible cell on each layer. Undo restores the previous drawing.">Use as start</button>
     </div>
-    <p>Life is paused. <b>Use as start</b> replaces your drawing with this frame at tick zero. Exit morph to keep your original.</p>
+    <div class="morphSettings">
+      <label>Ticks <select id="morphTicks" aria-label="Ticks per history">
+        <option>12</option><option>24</option><option>50</option><option selected>100</option>
+      </select></label>
+      <label title="Matching colors can affect survival across objects"><input id="linkObjects" type="checkbox"> Link objects</label>
+      <label title="Play back and forth"><input id="morphRepeat" type="checkbox"> Repeat</label>
+      <p id="morphNote" role="status"></p>
+    </div>
   </section>
   <div class="tools">
     <div class="group" role="group" aria-label="Editing tool">
@@ -123,6 +136,7 @@
     </div>
     <button class="flat" id="undo" title="Undo an edit" aria-label="Undo"><i data-icon="undo"></i></button>
     <button class="flat" id="clear" title="Clear active planes" aria-label="Clear all"><i data-icon="trash"></i><span>Clear all</span></button>
+    <button class="flat" id="saveObject" aria-label="Save object" aria-controls="objectDialog" aria-haspopup="dialog" title="Save this drawing as an MVO object for Morph"><i data-icon="save"></i><span>Save object</span></button>
     <div class="group" id="zoom">
       <button id="out" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button>
       <button id="magnification" aria-label="Restore zoom" title="Restore zoom">100%</button>
@@ -150,6 +164,21 @@
     </label>
   </footer>
 </main>
+<dialog id="objectDialog" aria-labelledby="objectTitle">
+  <form id="objectForm">
+    <div class="modalbar">
+      <h2 id="objectTitle">Save MVO object</h2>
+      <button type="button" class="flat" id="cancelObject" aria-label="Close save dialog"><i data-icon="close"></i></button>
+    </div>
+    <div class="objectBody">
+      <canvas id="objectPreview" role="img" aria-label="Three-color object preview"></canvas>
+      <div id="objectCounts"></div>
+      <p id="objectNote" role="status"></p>
+      <label for="objectName">Object name</label>
+      <div><input id="objectName" autocomplete="off" maxlength="40" required placeholder="My artwork"><button id="storeObject">Save</button></div>
+    </div>
+  </form>
+</dialog>
 <dialog id="importer" aria-labelledby="imageTitle">
   <div class="modalbar">
     <h2 id="imageTitle">Import image</h2>
@@ -171,6 +200,13 @@
       <p id="filePrompt">PNG, GIF, WebP, BMP or JPEG · First frame only</p>
     </div>
     <div id="artShelf" role="group" aria-label="Pixel art presets"></div>
+    <div id="savedRow" hidden>
+      <div><canvas id="savedPreview" aria-hidden="true" hidden></canvas>
+        <select id="myObjects" aria-label="My saved MVO objects"></select>
+        <button id="removeObject" class="flat">Delete</button>
+      </div>
+      <p id="savedNote" role="status"></p>
+    </div>
     <div class="imageStage">
       <canvas id="imagePreview" role="img" aria-label="Live cell preview"></canvas>
       <span id="imageError" role="alert" hidden></span>
@@ -188,7 +224,7 @@
       <label for="customEdge">Longest side</label>
       <input id="customEdge" type="range" min="1" max="128" value="32">
     </div>
-    <div class="imageRow">
+    <div class="imageRow" id="filterRow">
       <label for="pixelFilter">Keep</label>
       <select id="pixelFilter">
         <option value="all">All visible pixels</option>
@@ -201,7 +237,7 @@
       <input type="range" id="cutoff" min="0" max="255" value="128">
       <output for="cutoff" id="cutoffValue"></output>
     </div>
-    <div class="importActions"><p>Images stay on this device. Undo removes the added cells.</p><button id="placeImage">Add to canvas</button></div>
+    <div class="importActions"><p>Images stay on this device.</p><button id="saveImport" aria-label="Save preview as object" title="Save this preview as an MVO object for Morph">Save object</button><button id="placeImage">Add to canvas</button></div>
   </div>
 </dialog>
 <dialog id="welcome" aria-labelledby="welcomeText" aria-describedby="welcomeHint">
@@ -257,7 +293,9 @@
     <p><b>Birth transfer</b> delivers new local births to the same coordinates after the receiving plane’s next update. A waiting plane collects births until its turn. An arrival cannot immediately pass itself on. Choose <b>Original</b> for the earlier 13 × 13 experiment.</p>
     <p>In View 3, white dots mark live cells changed by another plane on this tick. Hollow marks show cells that would have lived without that influence. The counts compare this update with a local update from the same state.</p>
     <h3>Edit, compare and replay</h3>
-    <p><b>Morph</b> moves cells between two presets over a duration you choose. Cells of the same color split, travel and join. Use the slider or <b>Halfway</b> to stop anywhere. <b>Use as start</b> snaps the preview to the grid and replaces your drawing at tick zero. Press <b>Play</b> to let Life take over, or <b>Undo</b> to restore the previous drawing.</p>
+    <p><b>Save object</b> stores your drawing or import on this browser. Include mint, violet and orange within 128 × 128 cells. Overlapping colors stay separate. Find saved objects in <b>Import image</b> and both Morph menus.</p>
+    <p><b>Morph</b> records two objects under your current Life settings. One history runs forward and the other plays backward. At <b>Halfway</b> both contribute equally. <b>Link objects</b> lets a matching color in the opposite recording count as an extra neighbor. This influence peaks halfway.</p>
+    <p><b>Use as start</b> brings every visible cell into Life at full strength. <b>Undo</b> restores your earlier drawing. <b>Exit morph</b> keeps the original.</p>
     <p><b>Import image</b> turns a picture into living cells. Choose a file, drop one on the grid or try the butterfly. Use <b>Three colors</b> to sort pixels by color, choose one color, or choose <b>By layer</b> to load a separate file or preset for each swatch. Adjust <b>Grid size</b> and <b>Keep</b> to simplify the picture. Transparent pixels stay empty. Press <b>Add to canvas</b>, then <b>Play</b>.</p>
     <p><b>View 1</b> shows all three layers on one canvas. White cells belong to more than one color. <b>View 3</b> gives each color its own grid. All three layers follow the same clocks and interaction rules in both views. You can switch while the clock runs.</p>
     <p>Pick a swatch under <b>Draw on</b> to edit just that color. The clock and <b>Pattern</b> menu follow the selected layer. <b>Erase</b> removes only that color, even in a white cell. <b>Move plane</b> shifts one pattern. <b>Pan</b> shifts all views together.</p>

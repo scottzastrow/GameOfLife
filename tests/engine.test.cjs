@@ -299,13 +299,13 @@ test('the flower and butterfly midpoint is a reproducible, editable generation z
   const [flower,butterfly]=art.sprites;
   const path=M.plan(flower,butterfly);
   const seed=M.frame(path,.5);
-  assert.deepEqual(seed.map(s=>s.size),[78,110,57]);
+  assert.deepEqual(seed.map(s=>s.size),[47,155,102]);
   assert.notDeepEqual(seed,boardOf(flower));
   assert.notDeepEqual(seed,boardOf(butterfly));
   const {opts}=setup('blank');
   const initial=E.initial(seed,opts);
   const first=E.advance(initial,opts);
-  assert.deepEqual(first.layers.map(l=>l.living.size),[63,110,57]);
+  assert.deepEqual(first.layers.map(l=>l.living.size),[48,155,102]);
   const timeline=new Timeline(initial,opts);
   timeline.advanceTo(20);
   const replay=new Timeline(E.initial(M.frame(path,.5),opts),opts);
@@ -313,4 +313,112 @@ test('the flower and butterfly midpoint is a reproducible, editable generation z
   assert.deepEqual(replay.current,timeline.current);
   assert.deepEqual(M.frame(path,.5),seed);
   assert.equal(initial.tick,0);
+});
+
+test('both independent recordings reproduce every actual tick, in opposite directions',()=>{
+  const [a,b]=art.sprites;
+  const {opts}=setup('blank');
+  const path=M.plan(a,b);
+  let first=E.initial(boardOf(a),opts),last=E.initial(boardOf(b),opts);
+  for(let k=0;k<=100;k++){
+    const f=M.sample(path,k/100),r=M.sample(path,(100-k)/100);
+    assert.equal(f.firstTick,k);assert.equal(f.lastTick,100-k);
+    assert.deepEqual(f.left,first.layers.map(l=>l.living));
+    assert.deepEqual(r.right,last.layers.map(l=>l.living));
+    for(const [i,board] of f.boards.entries())for(const p of board){
+      assert.ok(E.xy(p).every(Number.isInteger));
+      assert.ok(f.left[i].has(p)||f.right[i].has(p));
+      const alpha=(f.left[i].has(p)?100-k:0)+(f.right[i].has(p)?k:0);
+      assert.equal(f.alphas[i].get(p),alpha/100);
+    }
+    first=E.advance(first,opts);last=E.advance(last,opts);
+  }
+  const v=M.sample(path,.5);
+  assert.deepEqual(v.left.map(l=>l.size),[23,52,66]);
+  assert.deepEqual(v.right.map(l=>l.size),[24,116,45]);
+  assert.deepEqual(M.composite(v),M.composite(M.sample(M.plan(b,a),.5)));
+});
+test('timeline respects the actual editor clocks, interactions and boundaries',()=>{
+  for(const name of ['classic','blank']){
+    const {opts}=setup(name);
+    opts.periods=[3,1,2];
+    for(const mode of ['feedback','isolated','chain']){
+      opts.mode=mode;
+      const a=art.sprites[5],b=art.sprites[6],limit=opts.size||128;
+      const path=M.plan(a,b,limit,{options:opts,ticks:24});
+      let expected=E.initial(boardOf(a,limit),opts);
+      for(let i=0;i<=24;i++){
+        assert.deepEqual(path.left[i],expected.layers.map(l=>l.living));
+        expected=E.advance(expected,opts);
+      }
+    }
+  }
+});
+test('optional same-channel links change survival symmetrically and retain both seeds',()=>{
+  const [a,b]=art.sprites;
+  const linked=M.plan(a,b,128,{linked:true}),back=M.plan(b,a,128,{linked:true});
+  const normal=M.plan(a,b);
+  assert.notDeepEqual(linked.left[50],normal.left[50]);
+  assert.notDeepEqual(linked.right[50],normal.right[50]);
+  assert.deepEqual(linked.left,back.right);assert.deepEqual(linked.right,back.left);
+  assert.deepEqual(M.frame(linked,0),boardOf(a));
+  assert.deepEqual(M.frame(linked,1),boardOf(b));
+  for(const t of [.123,.25,.5,.845]){
+    assert.deepEqual(M.composite(M.sample(linked,t)),M.composite(M.sample(back,1-t)));
+  }
+});
+const O=require('../js/objects.js');
+test('MVO storage preserves overlapping channels, drawings, and preset imports',()=>{
+  const item=O.object(' My shape ',[[[1,1],[1,1]],[[1,1]],[[1,1]]]);
+  assert.equal(item.name,'My shape');
+  const keys=new Map([['life-planes.mvo.v1.abc',JSON.stringify(item)],['other','{}'],['life-planes.mvo.v1.bad','{']]);
+  const library=O.list({length:keys.size,key:i=>[...keys.keys()][i],getItem:k=>keys.get(k)});
+  assert.equal(library.length,1);
+  const a=library[0];
+  const b=O.object('Flower copy',M.layers(art.sprites[0]));
+  const path=M.plan(a,b,128,{ticks:12});
+  assert.deepEqual(M.frame(path,0),[new Set(['1,1']),new Set(['1,1']),new Set(['1,1'])]);
+  assert.deepEqual(M.frame(path,1),boardOf(art.sprites[0]));
+  assert.ok(path.left[1][0].size===0);
+  assert.equal(M.composite(M.sample(path,0)).get('1,1'),'rgba(255,255,255,1)');
+  assert.equal(O.fits(b,13),false);
+  assert.throws(()=>M.plan(a,b,13),/unbounded/);
+  const copy=O.object('Distant',[[[1000,1]],[[1002,2]],[[1004,3]]]);
+  assert.deepEqual(copy.planes,[[[-2,1]],[[0,2]],[[2,3]]]);
+});
+test('missing MVO colors, oversize and invalid coordinates fail before saving',()=>{
+  const one=[[0,0]];
+  assert.throws(()=>O.object('Art',[one,[],one]),/violet/);
+  assert.throws(()=>O.object('Art',[one,one,[[128,0]]]),/128/);
+  assert.throws(()=>O.object('Art',[one,one,[[1.5,1]]]),/whole/);
+  assert.throws(()=>O.object(' ',[one,one,one]),/name/);
+});
+test('empty histories stay empty and reversing a real recording recovers the end',()=>{
+  const tiny=O.object('3 cells',[[[0,0]],[[1,1]],[[2,2]]]);
+  const path=M.plan(tiny,tiny,128,{ticks:24});
+  assert.deepEqual(path.left[2].map(s=>s.size),[0,0,1]); // Orange waits until tick 3.
+  for(const t of [.13,.3,.5,.8])assert.deepEqual(M.frame(path,t),[new Set(),new Set(),new Set()]);
+  assert.deepEqual(M.frame(path,1),boardOf(tiny));
+});
+
+test('opposing clocks remain complementary and symmetric on rounding boundaries',()=>{
+  const [a,b]=art.sprites;
+  for(const ticks of [12,24,50,100]){
+    const path=M.plan(a,b,128,{ticks});
+    for(let n=0;n<=1000;n+=5){
+      const t=n/1000,frame=M.sample(path,t);
+      assert.equal(frame.firstTick+frame.lastTick,ticks);
+      assert.equal(frame.firstTick,M.sample(path,1-t).lastTick);
+    }
+  }
+});
+
+test('an isolated cell can survive with both a loop and an object neighbor',()=>{
+  const {opts}=setup('blank');
+  const here=new Set(['0,0']),initial=E.initial([here,new Set(),here],opts);
+  assert.equal(E.advance(initial,opts).layers[0].living.size,0);
+  const run=E.advanceChunks(initial,opts,[here,new Set(),new Set()]);
+  let r;
+  do{r=run.next()}while(!r.done);
+  assert.deepEqual(r.value.layers[0].living,here);
 });

@@ -1,147 +1,159 @@
 /*
- * Life Planes — Timed transformations between original pixel patterns
+ * Life Planes — Two MVO histories on a shared timeline
  * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
  * Original Game of Life: John Horton Conway
  */
 (function(root){
 'use strict';
-const images=typeof module!=='undefined'&&module.exports?require('./image-import.js'):root.LifeImages;
-
-// Pair every point by minimum total squared travel (Hungarian assignment).
-// Duplicate points evenly on the smaller side so routes can split or converge.
-// Only the small built-in patterns are matched here.
-function routes(left,right){
-  const n=Math.max(left.length,right.length);
-  if(!left.length||!right.length)throw new Error('Preset is missing a color');
-  const expand=points=>Array.from({length:n},(_,i)=>points[Math.floor(i*points.length/n)]);
-  const a=expand(left),b=expand(right);
-  const costs=a.map(([x,y])=>Float64Array.from(b,([u,v])=>(u-x)**2+(v-y)**2));
-  const u=new Float64Array(n+1),v=new Float64Array(n+1);
-  const owner=new Int32Array(n+1),via=new Int32Array(n+1);
-  const used=new Uint8Array(n+1),best=new Float64Array(n+1);
-  for(let i=1;i<=n;i++){
-    owner[0]=i;used.fill(0);best.fill(Infinity);
-    let j=0;
-    do{
-      used[j]=1;
-      const row=owner[j],cost=costs[row-1];
-      let delta=Infinity,next=0;
-      for(let k=1;k<=n;k++)if(!used[k]){
-        const d=cost[k-1]-u[row]-v[k];
-        if(d<best[k]){best[k]=d;via[k]=j}
-        if(best[k]<delta){delta=best[k];next=k}
-      }
-      for(let k=0;k<=n;k++){
-        if(used[k]){u[owner[k]]+=delta;v[k]-=delta}
-        else best[k]-=delta;
-      }
-      j=next;
-    }while(owner[j]);
-    do{const k=via[j];owner[j]=owner[k];j=k}while(j);
-  }
-  return b.map(([x,y],i)=>[...a[owner[i+1]-1],x,y]);
-}
-function layers(sprite,limit){
-  return images.compose([sprite],images.measure([sprite],limit),'all',128,-1);
-}
-function plan(from,to,limit=128){
-  // Canonical order makes swapping the endpoints retrace the exact same paths.
-  const reverse=from.name>to.name;
-  const a=layers(reverse?to:from,limit),b=layers(reverse?from:to,limit);
-  const tracks=a.map((points,i)=>routes(points,b[i]));
-  const extent=Math.max(...tracks.flat(2).map(Math.abs));
-  return {tracks,reverse,span:Math.max(13,2*extent+5)};
-}
-function frame(plan,t,snap=true){
-  const p=Math.max(0,Math.min(1,plan.reverse?1-t:t));
-  const weight=p*p*(3-2*p);
-  const interpolate=(a,b)=>{
-    const n=a+(b-a)*weight;
-    return snap?Math.round(n):Math.round(n*100)/100;
-  };
-  return plan.tracks.map(paths=>{
-    const living=new Set();
-    for(const [x,y,u,v] of paths)living.add(interpolate(x,u)+','+interpolate(y,v));
-    return living;
-  });
-}
-function mount({sprites,begin,draw,end,slider,icon}){
+const node=typeof module!=='undefined'&&module.exports;
+const H=node?require('./histories.js'):root.LifeHistories;
+const objects=node?require('./objects.js'):root.MvoObjects;
+function mount({sprites,library,begin,draw,end,slider,icon}){
   const $=id=>document.getElementById(id);
   const from=$('morphFrom'),to=$('morphTo'),clock=$('morphTime'),duration=$('morphDuration');
-  const button=$('morphPlay'),toggle=$('morphButton');
-  let paths=null,position=0,request=0,start=0,limit=128;
-  sprites.forEach((p,i)=>{
-    for(const select of [from,to])select.add(new Option(p.name,String(i)));
-  });
-  from.value='0';to.value='1';
-  function show(t,snap=true){
+  const button=$('morphPlay'),toggle=$('morphButton'),link=$('linkObjects'),ticks=$('morphTicks');
+  const repeat=$('morphRepeat'),note=$('morphNote');
+  const playback=[button,clock,$('halfway'),$('useMorph')];
+  let pair=null,position=0,request=0,preparing=0,start=0,config=null;
+  let choices=[],preferred=[],view,direction=1,holdUntil=0;
+  function populate(){
+    choices=[...sprites,...library.saved()];
+    const values=[preferred[0]||from.value,preferred[1]||to.value];
+    for(const [k,select] of [from,to].entries()){
+      select.replaceChildren();
+      for(const s of choices){
+        const fits=objects.fits(s,config.limit);
+        const option=new Option(s.name+(fits?'':' · unbounded only'),s.id||s.name);
+        option.disabled=!fits;
+        select.add(option);
+      }
+      const value=values[k];
+      if(Array.from(select.options).some(o=>o.value===value&&!o.disabled))select.value=value;
+      else select.selectedIndex=k;
+    }
+    if(from.value===to.value)to.selectedIndex=from.selectedIndex===1?0:1;
+    preferred=[];
+  }
+  function show(t){
     position=Math.max(0,Math.min(1,t));
     clock.value=Math.round(position*1000);slider(clock);
-    $('morphPercent').textContent=Math.round(position*100)+'%';
-    draw(frame(paths,position,snap),paths.span);
+    view=H.sample(pair,position);
+    const a=+clock.value/10;
+    $('morphPercent').textContent=a+'%';
+    $('firstTick').textContent='Tick '+view.firstTick+' · '+((1000-clock.value)/10)+'%';
+    $('lastTick').textContent='Tick '+view.lastTick+' · '+a+'%';
+    clock.setAttribute('aria-valuetext',$('firstName').textContent+' '+$('firstTick').textContent+
+      ', '+$('lastName').textContent+' '+$('lastTick').textContent);
+    draw(view,pair.span);
+  }
+  function stop(){
+    cancelAnimationFrame(request);request=0;holdUntil=0;
+    cancelAnimationFrame(preparing);preparing=0;
   }
   function pause(t=position){
-    cancelAnimationFrame(request);request=0;
-    show(t);
+    stop();show(t);
     button.innerHTML=icon('play')+(position===1?'Replay':'Play morph');
   }
   const length=()=>Number(duration.value)*1000;
   function advance(now){
+    if(now<holdUntil){request=requestAnimationFrame(advance);return}
     const t=(now-start)/length();
-    if(t>=1)return pause(1);
-    show(t,false);request=requestAnimationFrame(advance);
+    if(t>=1){
+      const edge=direction>0?1:0;
+      if(!repeat.checked)return pause(edge);
+      show(edge);direction*=-1;start=holdUntil=now+1100;
+    }else show(direction>0?t:1-t);
+    request=requestAnimationFrame(advance);
   }
-  function play(){
+  function play(intro=false){
     if(request)return pause();
-    if(position===1)show(0);
-    start=performance.now()-position*length();
+    if(position===1){direction=1;show(0)}
+    if(position===0)direction=1;
+    holdUntil=performance.now()+(intro?900:0);
+    start=holdUntil-(direction>0?position:1-position)*length();
     button.innerHTML=icon('pause')+'Pause';
     request=requestAnimationFrame(advance);
   }
-  function load(t=0){
-    const a=sprites[+from.value],b=sprites[+to.value];
-    for(const opt of from.options)opt.disabled=opt.value===to.value;
-    for(const opt of to.options)opt.disabled=opt.value===from.value;
-    images.renderIcon($('fromArt'),a);images.renderIcon($('toArt'),b);
-    paths=plan(a,b,limit);
-    pause(t);
+  function load(t=0,autoplay=false){
+    stop();pair=view=null;position=t;direction=1;
+    const a=choices[from.selectedIndex],b=choices[to.selectedIndex];
+    for(const [select,opposite] of [[from,to],[to,from]]){
+      for(const opt of select.options)opt.disabled=opt.value===opposite.value||!objects.fits(choices[opt.index],config.limit);
+    }
+    objects.icon($('fromArt'),a);objects.icon($('toArt'),b);
+    $('firstName').textContent=a.name;$('lastName').textContent=b.name;
+    $('firstTick').textContent=$('lastTick').textContent='…';
+    const iterator=H.prepare(a,b,config.limit,{options:config.options,ticks:+ticks.value,linked:link.checked});
+    note.textContent='Recording both histories…';
+    for(const el of playback)el.disabled=true;
+    button.innerHTML=icon('clock')+'Recording';
+    function collect(){
+      const deadline=performance.now()+11;
+      try{
+        do{
+          const result=iterator.next();
+          if(result.done){
+            pair=result.value;
+            for(const el of playback)el.disabled=false;
+            note.textContent=link.checked
+              ?'Matching colors add a neighbor across objects. The link peaks halfway.'
+              :'Each object follows its own MVO rules. The second history plays in reverse.';
+            pause(t);
+            if(autoplay)play(true);
+            return;
+          }
+        }while(performance.now()<deadline);
+        preparing=requestAnimationFrame(collect);
+      }catch(error){
+        note.textContent=error.message;
+        button.textContent='Play morph';
+      }
+    }
+    collect();
   }
   function close(use){
-    cancelAnimationFrame(request);request=0;
-    const result=use?frame(paths,position):null;
-    paths=null;
+    stop();
+    const result=use?view.boards:null;
+    pair=view=config=null;
     document.body.classList.remove('morphing');
     toggle.innerHTML=icon('morph')+'<span>Morph</span>';
     toggle.setAttribute('aria-label','Morph');
-    toggle.title='Transform one pixel pattern into another';
+    toggle.title='Blend two histories of Life';
     end(result);toggle.focus({preventScroll:true});
   }
   toggle.onclick=()=>{
-    if(paths)return close(false);
-    limit=begin();
-    if(!limit)return;
+    if(config)return close(false);
+    config=begin();
+    if(!config)return;
     document.body.classList.add('morphing');
     toggle.innerHTML=icon('close')+'<span>Exit morph</span>';
     toggle.setAttribute('aria-label','Exit morph');toggle.title='Return to your previous drawing (Esc)';
-    load();button.focus({preventScroll:true});
+    const demo=location.hash==='#mvo';
+    if(demo)repeat.checked=true;
+    populate();load(0,demo&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    from.focus({preventScroll:true});
   };
   from.onchange=to.onchange=()=>load();
+  link.onchange=ticks.onchange=()=>load(position,!!request);
   $('swapArt').onclick=()=>{
     const p=from.value;from.value=to.value;to.value=p;
     load(position===0?0:1-position);
   };
-  clock.oninput=()=>pause(+clock.value/1000);
-  $('halfway').onclick=()=>pause(.5);
-  duration.onchange=()=>{if(request)start=performance.now()-position*length()};
-  button.onclick=play;
+  clock.oninput=()=>{direction=1;pause(+clock.value/1000)};
+  $('halfway').onclick=()=>{direction=1;pause(.5)};
+  duration.onchange=()=>{if(request){holdUntil=0;start=performance.now()-(direction>0?position:1-position)*length()}};
+  button.onclick=()=>play();
   $('useMorph').onclick=()=>close(true);
   document.addEventListener('keydown',e=>{
-    if(!paths)return;
+    if(!config)return;
     if(e.key==='Escape'&&e.target.tagName!=='SELECT')close(false);
-    if(e.key===' '&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();play()}
+    if(pair&&e.key===' '&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();play()}
   });
+  return {prefer(id){
+    preferred=preferred.length===1?[preferred[0],id]:[id];
+  }};
 }
-const api={plan,frame,layers,mount};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;
+const api={...H,mount};
+if(node)module.exports=api;
 else root.LifeMorph=api;
 })(globalThis);

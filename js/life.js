@@ -39,10 +39,12 @@
   const lives=(n,alive)=>n===3||(n===2&&alive);
   // Yield between batches so playback can give the browser time for input.
   // A caller only gets a complete generation when the iterator finishes.
-  function* evolveChunks(board,size=0,neighbor=null) {
+  function* evolveChunks(board,size=0,neighbor=null,peer=null) {
     const counts=new Map(),living=new Set(),changed=new Set(),born=new Set();
     let work=0;
     for(const p of board) {
+      // Both external neighbors can sustain an otherwise isolated live cell.
+      if(peer&&neighbor&&!counts.has(p))counts.set(p,0);
       const [x,y]=xy(p);
       for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(i||j){
         const k=key(x+i,y+j,size);
@@ -50,10 +52,10 @@
       }
       if(++work%512===0)yield;
     }
-    // A ninth neighbor alone cannot produce a birth or save a lone cell.
+    // Two external signals alone cannot cause a birth at an empty site.
     for(const [p,n] of counts) {
       const alive=board.has(p);
-      const outcome=lives(n+(neighbor?.has(p)?1:0),alive);
+      const outcome=lives(n+Number(!!neighbor?.has(p))+Number(!!peer?.has(p)),alive);
       if(outcome!==lives(n,alive))changed.add(p);
       if(outcome) {
         living.add(p);
@@ -63,7 +65,7 @@
     }
     return {living,changed,born};
   }
-  function* advanceChunks(previous,opt) {
+  function* advanceChunks(previous,opt,peers=null) {
     const tick=previous.tick+1, old=previous.layers, births=[];
     const links=opt.effect==='births';
     const layers=[];
@@ -76,7 +78,7 @@
       }
       const from=source(i,opt);
       const neighbor=links||from<0?null:old[from].living;
-      const {living,changed,born}=yield* evolveChunks(state.living,opt.size,neighbor);
+      const {living,changed,born}=yield* evolveChunks(state.living,opt.size,neighbor,peers?.[i]);
       if(links)births[i]=born;
       if(links&&from>=0) for(const p of state.queued) {
         if(!living.has(p)) {living.add(p);changed.add(p)}

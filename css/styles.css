@@ -497,3 +497,84 @@ dialog .modalbar{z-index:2}
   #morphPlay svg{display:none}
   .morphing .artChoice select{width:113px}
 }
+
+/* MVO histories and local artwork */
+.morphReadout,.morphSettings,.morphReadout div,.morphSettings label,#savedRow>div,.objectBody>div{display:flex;align-items:center}
+.morphReadout{justify-content:space-between;gap:12px;padding:0 3px 9px}
+.morphReadout div{gap:12px;min-width:0}
+.morphReadout b{color:var(--a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:23vw}
+.morphReadout div:last-child{flex-direction:row-reverse}
+.morphReadout div:last-child b{color:var(--c)}
+.morphReadout span{font:500 .89rem var(--mono);color:#d1d9eb;white-space:nowrap}
+.morphSettings{padding:10px 3px;gap:18px;flex-wrap:wrap}
+.morphSettings label{gap:7px;cursor:pointer;color:#dde4f4;font-size:.91rem}
+.morphSettings input{accent-color:var(--a);width:17px;height:17px;margin:0;cursor:pointer}
+.morphSettings select,.objectBody input,#myObjects{padding:6px 8px;background:var(--panel);border-radius:7px;border:1px solid #424c60;color:var(--text)}
+.morphSettings p{margin:0 0 0 auto;text-align:left}
+.morphing .artChoice select{width:clamp(120px,14vw,228px);text-overflow:ellipsis}
+.morphing .boards[data-n="1"] .stage{height:clamp(285px,calc(100svh - 466px),920px)}
+.morphing .boards[data-n="3"] .stage{height:clamp(260px,calc(100svh - 466px),560px)}
+#saveObject{color:var(--a)}
+#objectDialog{width:min(94vw,390px)}
+.objectBody{padding:20px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.objectBody>div{gap:10px;justify-content:space-between}
+.objectBody input{flex:1;padding:9px 11px;width:0}
+.objectBody p{color:var(--mute);font-size:.92rem}
+#objectCounts{font-size:.88rem;flex-wrap:wrap}
+#storeObject{background:var(--a);color:#0b2822}
+#objectPreview,#savedPreview{position:static;margin:auto;image-rendering:pixelated;cursor:default;touch-action:auto}
+#objectPreview{width:150px;height:150px;padding:9px;background:var(--bg);border-radius:10px}
+#savedPreview{width:33px;height:33px}
+#savedRow>div{gap:7px}
+#myObjects{flex:1;text-overflow:ellipsis}
+#savedRow button{padding-inline:9px;font-size:.85rem}
+#removeObject{color:#ffb2ac}
+.importActions{gap:7px}
+@media(min-width:761px) and (max-width:1040px){
+  #saveObject span{display:none}
+  .morphSettings{gap:12px}
+  .morphSettings p{flex-basis:100%}
+  .morphing .morphOptions label{gap:4px}
+  .morphing .controls{gap:10px}
+  .morphing .artChoice select{width:114px}
+}
+@media(max-width:760px){
+  .morphing .artChoice select{width:min(31vw,178px)}
+  .morphing .boards[data-n="1"] .stage{height:clamp(215px,min(88vw,calc(100svh - 482px)),480px)}
+  .morphing .boards[data-n="3"] .stage{height:clamp(115px,calc((100svh - 540px)/3),245px)}
+  .morphSettings{column-gap:10px;row-gap:6px;justify-content:space-between;padding:7px 1px}
+  .morphSettings label{font-size:.83rem;gap:4px}
+  .morphSettings select{padding:4px}
+  .morphSettings p{width:100%;text-align:center}
+  .morphReadout{font-size:.88rem;padding:0 1px 6px}
+  .morphReadout div,.morphReadout div:last-child{flex-direction:column;align-items:flex-start;gap:1px}
+  .morphReadout div:last-child{align-items:flex-end}
+  .morphReadout b{max-width:41vw}
+  .morphReadout span{font-size:.77rem}
+  #saveObject{min-width:24px;padding-inline:4px}
+  .importActions{flex-wrap:wrap}
+  .importActions p{flex:1 0 100%}
+  #savedRow button{padding-inline:4px;font-size:.8rem}
+}
+@media(max-width:490px){
+  #savedPreview{display:none}
+  .tools{flex-wrap:wrap}
+  #zoom{margin-left:auto}
+}
+@media(max-width:375px){
+  .morphing .artChoice select{width:35vw}
+  .morphSettings{column-gap:4px}
+  .morphSettings input{width:15px;height:15px}
+}
+@media(max-height:690px) and (max-width:760px){
+  .morphing header .wrap{height:48px}
+  .morphing .controls{margin-block:7px;row-gap:5px}
+  .morphing .boards[data-n="1"] .bar{height:34px}
+  .morphing .boards[data-n="1"] .stage{height:clamp(155px,calc(100svh - 430px),246px)}
+  .morphing .boards[data-n="1"] .meta{min-height:30px}
+}
+@media(max-width:360px){
+  .morphReadout span{font-size:.73rem}
+  .morphReadout{gap:5px}
+}
+#morphPercent{min-width:5ch}
