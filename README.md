@@ -1,5 +1,7 @@
 # Life Planes
 
+[Play Life Planes](https://scottzastrow.github.io/GameOfLife/)
+
 Run up to three interacting versions of Conway’s Game of Life. Each plane has its own clock. Drag one pattern relative to the others to see when a shared position changes a birth or a death.
 
 ## Run locally
@@ -62,4 +64,4 @@ With Node.js 20 or newer, run `node --test tests/engine.test.cjs`. No package in
 
 ## GitHub Pages
 
-Publish the root of the `main` branch as a static GitHub Pages site. The entry point is `index.html` and `.nojekyll` keeps the static files as supplied.
+The project lives on `main`. GitHub Pages serves the root of `gh-pages`. To publish a tested revision, fast-forward `gh-pages` to that revision of `main`. The entry point is `index.html` and `.nojekyll` keeps the static files as supplied.
