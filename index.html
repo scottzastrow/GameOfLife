@@ -11,13 +11,13 @@
   <meta name="author" content="ChatGPT (OpenAI)">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1016">
-  <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how feedback changes their future.">
+  <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how a change can travel around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css?v=4">
   <script defer src="js/life.js?v=3"></script>
   <script defer src="js/patterns.js?v=3"></script>
-  <script defer src="js/app.js?v=4"></script>
+  <script defer src="js/app.js?v=5"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -49,7 +49,7 @@
       <div class="group" id="links" role="group" aria-label="Coupling">
         <button data-mode="isolated"><i data-icon="split"></i>Isolated</button>
         <button data-mode="chain"><i data-icon="chain"></i>One-way</button>
-        <button data-mode="feedback" aria-pressed="true"><i data-icon="cycle"></i>Feedback</button>
+        <button data-mode="feedback" aria-pressed="true"><i data-icon="cycle"></i>Loop</button>
       </div>
     </div>
     <div class="end">
@@ -134,7 +134,7 @@
     <h2 id="aboutTitle">Layered, interconnected realities</h2>
     <p class="byline">By <b>Scott Zastrow</b> and <b>ChatGPT</b> (OpenAI)</p>
     <p id="aboutQuestion">If you could see only your own world, how would you know another had touched it?</p>
-    <p>In our multidimensional version of Life, each plane keeps its own time. Where worlds overlap, a cell in one can count as a neighbor in another. With feedback, a change can travel through all three planes and return to where it began.</p>
+    <p>In our multidimensional version of Life, each plane keeps its own time. Where worlds overlap, a cell in one can count as a neighbor in another. In Loop mode, a change can travel through all three planes and return to where it began.</p>
     <section id="demo" aria-labelledby="demoTitle">
       <div class="demoHead"><h3 id="demoTitle">One moment of contact</h3><span id="demoTick"></span></div>
       <div class="worlds" aria-hidden="true">
@@ -162,7 +162,7 @@
     <p>Press <b>Rewind</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
     <p>Each plane uses Conway’s rules. An empty cell is born with three live neighbors. A live cell survives with two or three. Each plane has its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
-    <p><b>Isolated</b> keeps all planes independent. <b>One-way</b> sends A to B, then B to C. <b>Feedback</b> also links the last plane back to A. Two planes in feedback influence one another. One plane always runs classic Life.</p>
+    <p><b>Isolated</b> keeps the planes independent. <b>One-way</b> lets A influence B and B influence C. <b>Loop</b> connects C back to A, completing the path A → B → C → A. With two planes, Loop lets A and B influence each other. A single plane always runs classic Life.</p>
     <h3>Two ways to interact</h3>
     <p><b>Overlap</b> counts the source plane’s cell at the same coordinates as a ninth neighbor. Each plane reads the previous tick. A single signal can tip a birth, preserve a cell or cause overcrowding. It cannot create life on an empty plane.</p>
     <p><b>Birth transfer</b> delivers new local births to the same coordinates after the receiving plane’s next update. A waiting plane collects births until its turn. An arrival cannot immediately pass itself on. Choose <b>Original</b> for the earlier 13 × 13 experiment.</p>

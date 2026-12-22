@@ -8,7 +8,7 @@
 
 Three independent planes use the simple mathematics of John Conway’s Game of Life to show how a change in one can affect them all.
 
-Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Feedback and Overlap start enabled. For all three planes to interact in Overlap mode, draw or choose a starting pattern on each plane. An empty plane stays empty in this mode. You can also run one or two planes, or select **Birth transfer** to let new births populate an empty plane.
+Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Loop and Overlap start enabled. For all three planes to interact in Overlap mode, draw or choose a starting pattern on each plane. An empty plane stays empty in this mode. You can also run one or two planes, or select **Birth transfer** to let new births populate an empty plane.
 
 ## Layered, interconnected realities
 
@@ -40,7 +40,7 @@ Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative
 1. Choose **Examples** and then **Overlap test · 3, 4, 4**.
 2. Press **Step** once. Plane A now has five live cells. Two of its outcomes changed because of plane C.
 3. Switch to **Isolated**. At the same tick, A has just three live cells.
-4. Return to **Feedback** and select **Overlay** to see the shared positions. Choose the **Plane C** tab and drag with **Move plane** to shift its cells. This edit starts a new experiment.
+4. Return to **Loop** and select **Overlay** to see the shared positions. Choose the **Plane C** tab and drag with **Move plane** to shift its cells. This edit starts a new experiment.
 5. Use **Undo** to reverse an edit. Use **Rewind** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
 
 ## How the planes connect
@@ -49,7 +49,7 @@ Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative
 | --- | --- | --- | --- |
 | Isolated | A alone | A and B independent | All independent |
 | One-way | A alone | A → B | A → B → C |
-| Feedback | A alone | A ↔ B | A → B → C → A |
+| Loop | A alone | A ↔ B | A → B → C → A |
 
 A tick is one step of the shared clock. Plane A initially runs every tick, B every two and C every three. Change a plane’s interval above its grid. Plane count and boundary changes return to the start. For short runs, a change in clocks, coupling or interaction replays the same starting layout to the current tick. Larger replays return to the start to keep the controls responsive.
 
@@ -85,9 +85,9 @@ With Node.js 20 or newer, run `node --test tests/engine.test.cjs`. No package in
 | Example at tick 60 | Coupling | A | B | C |
 | --- | --- | ---: | ---: | ---: |
 | Overlap test | Isolated | 3 | 4 | 4 |
-| Overlap test | Feedback | 31 | 0 | 16 |
+| Overlap test | Loop | 31 | 0 | 16 |
 | Original | One-way | 3 | 13 | 38 |
-| Original | Feedback | 54 | 74 | 71 |
+| Original | Loop | 54 | 74 | 71 |
 
 ## GitHub Pages
 

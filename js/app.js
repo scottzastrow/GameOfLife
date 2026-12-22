@@ -29,7 +29,7 @@ Object.assign(icons,{
   examples:'<rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/>',
   split:'<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/>',
   chain:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v4a5 5 0 0 0 5 5h4"/>',
-  cycle:'<path d="M3 11a9 9 0 0 1 15.4-5.4L21 8m0-5v5h-5m5 5a9 9 0 0 1-15.4 5.4L3 16m0 5v-5h5"/>',
+  cycle:'<circle cx="12" cy="4.5" r="3"/><circle cx="4.5" cy="18.5" r="3"/><circle cx="19.5" cy="18.5" r="3"/><path d="M10.6 7.1l-4.7 8.8M7.5 18.5h9M18.1 15.9l-4.7-8.8"/>',
   intersect:'<circle cx="8" cy="12" r="6.7"/><circle cx="16" cy="12" r="6.7"/>',
   stack:'<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.6 2"/>',
@@ -271,7 +271,12 @@ function layout(){
   all('[data-count]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.count)===n));
   all('[data-mode]').forEach(b=>{
     b.setAttribute('aria-pressed',b.dataset.mode===(n===1?'isolated':options.mode));
-    b.disabled=n===1&&b.dataset.mode!=='isolated'
+    b.disabled=n===1&&b.dataset.mode!=='isolated';
+    if(b.dataset.mode==='feedback'){
+      b.title=n===3?'A → B → C → A. A change can return to where it started.'
+        :n===2?'A ↔ B. Each plane can influence the other.'
+        :'Select two or three planes to form a loop.';
+    }
   });
   $('effect').disabled=isolated;$('effect').value=options.effect;
   $('effectLabel').textContent=options.effect==='overlap'?'Overlap':'Birth transfer';
