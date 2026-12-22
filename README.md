@@ -1,12 +1,24 @@
 # Life Planes
 
+**Co-authors of Life Planes** · Scott Zastrow and ChatGPT (OpenAI)
+
+**Original Game of Life** · John Horton Conway
+
 [Play Life Planes](https://scottzastrow.github.io/GameOfLife/)
 
 Run up to three interacting versions of Conway’s Game of Life. Each plane has its own clock. Drag one pattern relative to the others to see when a shared position changes a birth or a death.
 
+## Layered, interconnected realities
+
+If you could see only your own world, how would you know another had touched it?
+
+We built this multidimensional extension of Conway’s Game of Life to explore how independent worlds can change one another through local contact. Each plane keeps its own clock. A change can cross from A to B, reach C and eventually affect A again.
+
+[Open the interactive introduction](https://scottzastrow.github.io/GameOfLife/#about) and step through **One moment of contact**. Two copies of plane B start with identical four-cell blocks. Only one receives a single signal from A. By tick five, one block remains intact and the other has disappeared. The demonstration uses the simulation engine without changing your own layout.
+
 ## Run locally
 
-Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory, so reloading the page restores the default example.
+Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory, so reloading the page restores the default example. The browser remembers only whether you dismissed the introduction. Choose **About** to open it again.
 
 ## First experiment
 

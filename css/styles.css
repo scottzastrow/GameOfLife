@@ -1,3 +1,8 @@
+/*
+ * Life Planes — Layout, controls and plane colors
+ * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+ * Original Game of Life: John Horton Conway
+ */
 :root{color-scheme:dark;--bg:#0d1016;--panel:#151922;--control:#1d2330;--line:#2b3342;--text:#f0f3fb;--mute:#aab4c8;--a:#60edca;--b:#b397ff;--c:#ffb36e;--gap:clamp(14px,1.45vw,26px);--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,button{margin:0}
@@ -191,4 +196,73 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
 @media(min-width:1001px) and (min-height:841px){
   .bar{height:58px}.meta{height:49px}
   .boards[data-n] .stage,.mix .stage{max-height:calc(100svh - 508px)}
+}
+
+/* The introduction contains an independent five-tick experiment. */
+body:has(dialog[open]){overflow:hidden}
+dialog .modalbar{z-index:2}
+#about{width:min(94vw,588px);max-height:94dvh;background:#151a24;box-shadow:0 30px 94px #0008}
+#about::backdrop{background:#05080fc4;backdrop-filter:blur(6px)}
+#about .modalbar{padding:10px 20px 10px 26px;background:#151a24}
+.aboutLabel,.demoHead,.demoControls,.byConway{display:flex;align-items:center}
+.aboutLabel{gap:9px;font-weight:600;font-size:.94rem;color:var(--a)}
+.aboutLabel svg{width:21px;height:21px}
+.intro{padding:21px 26px 23px}
+#aboutTitle{font-size:clamp(1.5rem,4vw,1.91rem);letter-spacing:-.045em;line-height:1.12;white-space:normal;text-wrap:balance}
+.intro p{color:#bdc7d9;font-size:1rem;line-height:1.48}
+.intro p b{color:#ecf2ff;font-weight:600}
+.intro .byline{margin-top:7px;font-size:.93rem}
+#aboutQuestion{font-size:1.09rem;color:#edf3ff;line-height:1.38;margin:18px 0 8px;text-wrap:pretty}
+#demo{padding:15px 18px;background:#0d121c;border:1px solid #303a4c;border-radius:13px;margin:18px 0}
+.demoHead,.byConway{justify-content:space-between;gap:14px}
+.demoHead h3{font-size:1rem;font-weight:600;letter-spacing:-.25px}
+#demoTick{font:500 .83rem var(--mono);color:#b6c4db;white-space:nowrap}
+.worlds{display:grid;grid-template-columns:repeat(3,1fr);margin:13px 0 10px;gap:7px}
+.worlds>div{--tone:var(--b);display:grid;justify-items:center;gap:5px;font-size:.86rem;color:var(--tone);font-weight:600}
+.worlds>div:first-child{--tone:var(--a)}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2px;width:min(100%,95px);aspect-ratio:1}
+.mini i{background:#202938;border-radius:20%}
+.mini i.living{background:var(--tone);box-shadow:0 0 8px color-mix(in srgb,var(--tone) 28%,transparent)}
+.mini i.target{outline:1.5px solid var(--c);outline-offset:0}
+.demoControls{gap:18px}
+#demoStep{height:33px;background:#203e3d;color:var(--a);border-color:#33615a;font-size:.87rem;min-width:99px}
+#demoStep:hover{background:#2e5250}
+#demoNote{font-size:.94rem;line-height:1.4;min-height:2.8em;color:#d4dded;margin-top:9px}
+.byConway p{font-size:.87rem;max-width:265px}
+#explore{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
+#explore:hover{background:#98ffe4}
+@media(max-height:790px){
+  #about .modalbar{padding-block:6px}
+  .intro{padding-block:14px 17px}
+  #aboutQuestion{margin-top:12px}
+  #demo{margin-block:13px;padding-block:12px}
+  .mini{width:min(100%,76px)}
+  .worlds{margin-block:10px 5px}
+}
+@media(max-width:560px){
+  #about .modalbar{padding-inline:16px 11px}
+  .intro{padding:16px}
+  .intro p{font-size:.94rem}
+  .intro .byline{font-size:.86rem}
+  #aboutQuestion{margin-top:13px;font-size:1rem}
+  #demo{padding:12px;margin:14px 0}
+  .worlds>div{font-size:.76rem}
+  .mini{width:min(100%,74px)}
+  .demoHead h3{font-size:.9rem}.demoHead{gap:4px}
+  #demoTick{font-size:.74rem}
+  #demoNote{font-size:.87rem;min-height:4.2em}
+  .byConway{flex-direction:column;gap:11px}.byConway p{max-width:none;text-align:center}
+  #explore{width:100%}
+}
+@media(max-width:410px){
+  nav{gap:4px}
+  nav button,nav .picker{padding-inline:7px}
+  header .wrap{padding-inline:9px}.brand{gap:5px}.brand h1{font-size:1.1rem}
+  .brand svg{width:23px}
+}
+@media(max-width:350px){
+  nav .picker.examples span{display:none}
+  nav .picker.examples svg:first-child{display:block}
+  nav .picker.examples svg.down{display:none}
+  #demo{padding-inline:8px}
 }

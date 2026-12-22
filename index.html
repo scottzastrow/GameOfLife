@@ -1,16 +1,23 @@
 <!doctype html>
+<!--
+  Life Planes — An exploration of layered, interconnected realities
+  Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+  Original Game of Life: John Horton Conway
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="author" content="Scott Zastrow">
+  <meta name="author" content="ChatGPT (OpenAI)">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1016">
   <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how feedback changes their future.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css">
-  <script defer src="js/life.js"></script>
-  <script defer src="js/patterns.js"></script>
-  <script defer src="js/app.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=2">
+  <script defer src="js/life.js?v=2"></script>
+  <script defer src="js/patterns.js?v=2"></script>
+  <script defer src="js/app.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -27,6 +34,7 @@
         <option value="random">Random planes</option><option value="blank">Blank planes</option>
       </select>
     </label>
+    <button id="aboutButton" aria-haspopup="dialog" aria-controls="about" aria-label="About Life Planes"><i data-icon="stack"></i><span>About</span></button>
     <button id="help" class="plain" aria-label="How it works"><i data-icon="help"></i><span>How it works</span></button>
   </nav>
 </div></header>
@@ -107,6 +115,34 @@
     </label>
   </footer>
 </main>
+<dialog id="about" aria-labelledby="aboutTitle" aria-describedby="aboutQuestion">
+  <div class="modalbar">
+    <span class="aboutLabel"><i data-icon="stack"></i> About Life Planes</span>
+    <button class="flat" aria-label="Close introduction" id="closeAbout"><i data-icon="close"></i></button>
+  </div>
+  <div class="intro">
+    <h2 id="aboutTitle">Layered, interconnected realities</h2>
+    <p class="byline">By <b>Scott Zastrow</b> and <b>ChatGPT</b> (OpenAI)</p>
+    <p id="aboutQuestion">If you could see only your own world, how would you know another had touched it?</p>
+    <p>In our multidimensional version of Life, each plane keeps its own time. Where worlds overlap, a cell in one can count as a neighbor in another. With feedback, a change can travel through all three planes and return to where it began.</p>
+    <section id="demo" aria-labelledby="demoTitle">
+      <div class="demoHead"><h3 id="demoTitle">One moment of contact</h3><span id="demoTick"></span></div>
+      <div class="worlds" aria-hidden="true">
+        <div><div class="mini" id="sourceDemo"></div>Plane A</div>
+        <div><div class="mini" id="aloneDemo"></div>B alone</div>
+        <div><div class="mini" id="linkedDemo"></div>B linked to A</div>
+      </div>
+      <div class="demoControls">
+        <input id="demoTime" type="range" min="0" max="5" value="0" step="1" aria-label="Contact experiment tick">
+        <button id="demoStep" autofocus><i data-icon="step"></i>Step</button>
+      </div>
+      <p id="demoNote" aria-live="polite"></p>
+    </section>
+    <div class="byConway"><p><b>John Horton Conway</b> created the original <i>Game of Life</i>.</p>
+      <button id="explore">Explore the planes</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="modalbar"><h2 id="guideTitle">How Life Planes works</h2><button class="flat" aria-label="Close" id="close"><i data-icon="close"></i></button></div>
   <div class="article">

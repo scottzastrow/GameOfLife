@@ -1,3 +1,8 @@
+/*
+ * Life Planes — Starting patterns and experiments
+ * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+ * Original Game of Life: John Horton Conway
+ */
 (function(root){
   'use strict';
   const {key}=typeof module!=='undefined'&&module.exports?require('./life.js'):root.Planes;
@@ -46,7 +51,13 @@
     if(name==='blank'||name==='random')boards=boards.map(()=>seed(name==='blank'?'Empty':'Random'));
     return {opts,boards};
   }
-  const api={seed,setup};
+  // A disappears on the first update. Only the linked block can feel its presence.
+  function singleContact(){
+    const boards=[new Set(['0,0']),new Set(['0,1','1,1','0,2','1,2'])];
+    const opts={count:2,periods:[1,1],mode:'chain',effect:'overlap',size:0};
+    return {boards,opts};
+  }
+  const api={seed,setup,singleContact};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.Patterns=api;
 })(globalThis);

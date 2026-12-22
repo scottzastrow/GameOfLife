@@ -1,3 +1,8 @@
+/*
+ * Life Planes — Regression tests for the coupled planes
+ * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+ * Original Game of Life: John Horton Conway
+ */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -98,4 +103,17 @@ test('wraparound is optional and gliders travel beyond a finite display',()=>{
   let b=far;
   for(let i=0;i<400;i++)b=E.evolve(b).living;
   assert.deepEqual(b,E.translate(far,100,100));
+});
+test('the introduction traces one tick of contact without changing the isolated block',()=>{
+  const {boards,opts}=require('../js/patterns.js').singleContact();
+  const isolated={...opts,mode:'isolated'};
+  let attached=E.initial(boards,opts),alone=E.initial(boards,isolated);
+  for(const [t,n] of [4,5,5,3,2,0].entries()){
+    assert.equal(attached.layers[0].living.size,t===0?1:0);
+    assert.equal(attached.layers[1].living.size,n);
+    assert.deepEqual(alone.layers[1].living,boards[1]);
+    assert.deepEqual(attached.layers[1].changed,t===1?new Set(['0,0']):new Set());
+    attached=E.advance(attached,opts);
+    alone=E.advance(alone,isolated);
+  }
 });

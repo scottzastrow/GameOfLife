@@ -1,4 +1,8 @@
-/* Life Planes • synchronous cellular automaton. No DOM or display clock. */
+/*
+ * Life Planes — Independent clocks and the rules for coupling planes
+ * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+ * Original Game of Life: John Horton Conway
+ */
 (function(root) {
   'use strict';
   function key(x,y,size=0) {

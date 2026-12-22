@@ -1,3 +1,8 @@
+/*
+ * Life Planes — Simulation interface and interactive introduction
+ * Co-authors: Scott Zastrow and ChatGPT (OpenAI)
+ * Original Game of Life: John Horton Conway
+ */
 (() => {
 'use strict';
 const E=window.Planes,P=window.Patterns;
@@ -429,14 +434,65 @@ $('play').onclick=play;$('step').onclick=step;$('reset').onclick=reset;
 $('tick').oninput=e=>seek(+e.target.value);
 $('speed').oninput=()=>{slider($('speed'));$('rate').textContent=$('speed').value+'/s'};
 $('speed').oninput();
-$('help').onclick=()=>{stop();$('guide').showModal()};
-$('close').onclick=()=>$('guide').close();
-$('guide').onclick=e=>{
-  const r=$('guide').getBoundingClientRect();
-  if(e.target===$('guide')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))$('guide').close()
+// The introduction uses the same engine as the editor, with independent frames.
+const contact=P.singleContact();
+const linked=[E.initial(contact.boards,contact.opts)];
+const isolated=[E.initial(contact.boards,contact.opts)];
+for(let t=1;t<=5;t++){
+  linked.push(E.advance(linked[t-1],contact.opts));
+  isolated.push(E.advance(isolated[t-1],{...contact.opts,mode:'isolated'}));
+}
+const captions=[
+  'The outlined square on B has two live neighbors. Link the planes and the cell at that same spot on A counts as a third.',
+  'A’s only cell dies. Its last influence brings the outlined square on B to life. The block in isolation stays intact.',
+  'Plane A is empty. The five cells on the linked plane rearrange themselves under their own local rules.',
+  'Only three cells remain on the linked plane. The same four cells still form a square on the isolated plane.',
+  'The two remaining cells on the linked plane each have just one neighbor. Neither can survive the next tick.',
+  'One tick of contact changed the outcome. The isolated block still lives. The linked plane is empty.'
+];
+function illustrate(t){
+  const boards=[linked[t].layers[0],isolated[t].layers[1],linked[t].layers[1]];
+  ['sourceDemo','aloneDemo','linkedDemo'].forEach((id,i)=>{
+    const cells=document.createDocumentFragment();
+    for(let y=-1;y<=3;y++)for(let x=-2;x<=2;x++){
+      const tile=document.createElement('i');
+      if(boards[i].living.has(E.key(x,y)))tile.classList.add('living');
+      if(t<=1&&x===0&&y===0)tile.classList.add('target');
+      cells.append(tile)
+    }
+    $(id).replaceChildren(cells);
+  });
+  $('demoTime').value=t;slider($('demoTime'));
+  $('demoTick').textContent='Tick '+t+' / 5';
+  $('demoNote').textContent=captions[t];
+  $('demoStep').innerHTML=t===5?icon('reset')+'Replay':icon('step')+'Step';
+}
+$('demoTime').oninput=e=>illustrate(+e.target.value);
+$('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
+const about=$('about'),guide=$('guide');
+const seenKey='life-planes.intro.v1';
+function showAbout(){
+  if(about.open)return;
+  stop();if(guide.open)guide.close();
+  illustrate(0);about.showModal();about.scrollTop=0;
+}
+$('aboutButton').onclick=showAbout;
+$('explore').onclick=$('closeAbout').onclick=()=>about.close();
+about.onclose=()=>{
+  try{localStorage.setItem(seenKey,'seen')}catch{}
+  if(location.hash==='#about'){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  }
+};
+window.addEventListener('hashchange',()=>{if(location.hash==='#about')showAbout()});
+$('help').onclick=()=>{stop();guide.showModal();guide.scrollTop=0};
+$('close').onclick=()=>guide.close();
+for(const dialog of [guide,about])dialog.onclick=e=>{
+  const r=dialog.getBoundingClientRect();
+  if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
 };
 document.addEventListener('keydown',e=>{
-  if(pointer||$('guide').open||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
+  if(pointer||guide.open||about.open||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.key===' '&&e.target.tagName==='BUTTON')return;
   const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(1.25),'=':()=>zoomBy(1.25),'-':()=>zoomBy(.8)};
@@ -447,4 +503,7 @@ load('orbit');
 const resize=new ResizeObserver(paint);
 for(const c of cards)resize.observe(c.canvas);
 resize.observe(stack);
+let seen=false;
+try{seen=localStorage.getItem(seenKey)==='seen'}catch{}
+if(!seen||location.hash==='#about')showAbout();
 })();
