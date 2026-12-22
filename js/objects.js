@@ -65,7 +65,7 @@ function list(storage){
   }
   return items.sort((a,b)=>a.name.localeCompare(b.name));
 }
-function mount({capture,pause,onSaved}){
+function mount({capture,pause,onSaved,suggestedName}){
   const $=id=>document.getElementById(id);
   const dialog=$('objectDialog'),name=$('objectName'),save=$('storeObject');
   const note=$('objectNote'),menu=$('myObjects'),remove=$('removeObject');
@@ -114,7 +114,7 @@ function mount({capture,pause,onSaved}){
     dialog.showModal();
     if(draft)name.focus();
   }
-  $('saveObject').onclick=()=>open(capture());
+  $('saveObject').onclick=()=>open(capture(),suggestedName());
   $('cancelObject').onclick=()=>dialog.close();
   $('objectForm').onsubmit=e=>{
     e.preventDefault();

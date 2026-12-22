@@ -478,3 +478,31 @@ test('a one-color tab morphs without inventing the two missing colors',()=>{
   assert.deepEqual(M.frame(path,.5).map(s=>s.size),[0,6,0]);
   assert.throws(()=>M.plan({...one,tab:false},to),/mint, violet and orange/);
 });
+
+test('renaming any tab preserves its identity, edits, settings and selection',()=>{
+  const docs=new Documents(),a=docs.create('Untitled'),b=docs.create('Butterfly.png');
+  docs.active=a;
+  const {opts}=setup('blank');
+  const frame=E.initial(boardOf(art.sprites[1]),opts);
+  b.state={timeline:new Timeline(frame,opts),undoStack:[frame]};
+  b.settings[1]={from:b.id,position:.375};
+  const {id,state,settings}=b;
+  assert.ok(docs.rename(a,'  First sketch  '));
+  assert.equal(a.name,'First sketch');
+  assert.ok(docs.rename(b,'Wings'));
+  assert.equal(docs.active,a);
+  assert.equal(b.id,id);assert.equal(b.state,state);assert.equal(b.settings,settings);
+  assert.deepEqual(docs.sources(frame).map(s=>s.name),['First sketch','Wings']);
+  docs.close(b);assert.equal(docs.reopen().name,'Wings');
+  assert.ok(docs.rename(b,'Second sketch'));
+  assert.equal(b.name,'Second sketch');
+});
+test('tab renames keep blank input unchanged and disambiguate collisions',()=>{
+  const docs=new Documents(),a=docs.create('Untitled'),b=docs.create('Flower');
+  assert.equal(docs.rename(a,'  '),false);
+  assert.equal(a.name,'Untitled');
+  assert.equal(docs.rename(a,'Untitled'),false);
+  assert.equal(docs.rename(a,'Flower'),true);
+  assert.equal(a.name,'Flower (2)');assert.equal(b.name,'Flower');
+  assert.equal(docs.create('Flower').name,'Flower (3)');
+});

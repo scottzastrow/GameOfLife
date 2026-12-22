@@ -14,17 +14,17 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
   <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=3"></script>
   <script defer src="js/pixel-art.js?v=1"></script>
   <script defer src="js/image-import.js?v=4"></script>
-  <script defer src="js/documents.js?v=1"></script>
-  <script defer src="js/objects.js?v=2"></script>
+  <script defer src="js/documents.js?v=2"></script>
+  <script defer src="js/objects.js?v=3"></script>
   <script defer src="js/histories.js?v=2"></script>
-  <script defer src="js/morph.js?v=3"></script>
-  <script defer src="js/app.js?v=11"></script>
+  <script defer src="js/morph.js?v=4"></script>
+  <script defer src="js/app.js?v=12"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -310,7 +310,7 @@
     <p><b>Birth transfer</b> delivers new local births to the same coordinates after the receiving plane’s next update. A waiting plane collects births until its turn. An arrival cannot immediately pass itself on. Choose <b>Original</b> for the earlier 13 × 13 experiment.</p>
     <p>In View 3, white dots mark live cells changed by another plane on this tick. Hollow marks show cells that would have lived without that influence. The counts compare this update with a local update from the same state.</p>
     <h3>Edit, compare and replay</h3>
-    <p>Every image tab keeps its own drawing, history, clocks and view. Use <b>+</b> for a blank tab. The arrow beside it reopens the last closed tab. Save artwork you want to keep before refreshing the page.</p>
+    <p>Every image tab keeps its own drawing, history, clocks and view. Click the selected tab’s name or any tab’s pencil to rename it. Press <b>Enter</b> to keep the name or <b>Esc</b> to cancel. Use <b>+</b> for a blank tab. The arrow beside it reopens the last closed tab. Save artwork you want to keep before refreshing the page.</p>
     <p>Choose a color and <b>Morph layer</b>, or use the Edit and Morph controls on each canvas in <b>View 3</b>. Morph can use open tabs as either endpoint. A single-layer preview holds the other two colors still. <b>Apply layer</b> changes only that color in the current tab.</p>
     <p><b>Save object</b> stores your drawing or import on this browser. Include mint, violet and orange within 128 × 128 cells. Overlapping colors stay separate. Find saved objects in <b>Import image</b> and both Morph menus.</p>
     <p><b>Morph</b> records two objects under your current Life settings. One history runs forward and the other plays backward. At <b>Halfway</b> both contribute equally. <b>Link objects</b> lets a matching color in the opposite recording count as an extra neighbor. This influence peaks halfway.</p>

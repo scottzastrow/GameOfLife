@@ -13,10 +13,20 @@ class Documents {
   constructor(){
     this.items=[];this.active=null;this.serial=0;this.closed=null;
   }
-  create(title){
-    const base=title.trim()||'Untitled';
+  uniqueName(base,except=null){
     let name=base;
-    for(let n=2;this.items.some(d=>d.name===name);n++)name=base+' ('+n+')';
+    for(let n=2;this.items.some(d=>d!==except&&d.name===name);n++)name=base+' ('+n+')';
+    return name;
+  }
+  rename(doc,title){
+    const base=title.trim();
+    if(!base||base===doc.name||!this.items.includes(doc))return false;
+    doc.name=this.uniqueName(base,doc);
+    doc.renamed=true;
+    return true;
+  }
+  create(title){
+    const name=this.uniqueName(title.trim()||'Untitled');
     const doc={id:'tab-'+(++this.serial),name,settings:{},state:null};
     this.items.push(doc);
     return doc;
@@ -31,11 +41,7 @@ class Documents {
   reopen(){
     if(!this.closed)return;
     const {doc,i}=this.closed;
-    if(this.items.some(d=>d.name===doc.name)){
-      const base=doc.name;
-      let n=2;
-      while(this.items.some(d=>d.name===doc.name))doc.name=base+' ('+(n++)+')';
-    }
+    doc.name=this.uniqueName(doc.name);
     this.items.splice(i,0,doc);this.closed=null;
     return doc;
   }
@@ -72,7 +78,7 @@ function thumbnail(canvas,boards){
     }
   });
 }
-function mount({docs,activate,add,close,reopen,boards,icon}){
+function mount({docs,activate,add,close,reopen,boards,icon,onRename}){
   const list=document.getElementById('imageTabs'),restore=document.getElementById('reopenTab');
   document.getElementById('newTab').onclick=add;
   restore.onclick=reopen;
@@ -87,24 +93,62 @@ function mount({docs,activate,add,close,reopen,boards,icon}){
       const active=doc===docs.active;
       tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(active));
       tab.setAttribute('aria-controls','imageEditor');tab.id=doc.id;
-      tab.tabIndex=active?0:-1;tab.title=doc.name;
-      const caption=document.createElement('span');caption.textContent=doc.name;
+      tab.tabIndex=active?0:-1;
+      const caption=document.createElement('span');
       const cells=active?boards():doc.state.seeds;
       if(cells.some(s=>s.size)){
         const thumb=document.createElement('canvas');
         thumb.setAttribute('aria-hidden','true');thumbnail(thumb,cells);tab.append(thumb);
       }
       tab.append(caption);wrap.append(tab);
-      tab.onclick=()=>activate(doc,true);
+      const pencil=document.createElement('button');
+      pencil.className='tabRename';pencil.innerHTML=icon('draw');
+      wrap.append(pencil);
+      const x=document.createElement('button');
+      function label(){
+        caption.textContent=doc.name;
+        tab.title=active?doc.name+' · Click to rename':doc.name;
+        pencil.title='Rename '+doc.name;
+        pencil.setAttribute('aria-label',pencil.title);
+        x.title='Close '+doc.name;x.setAttribute('aria-label',x.title);
+      }
+      label();
+      function edit(){
+        if(wrap.querySelector('input'))return;
+        const input=document.createElement('input');
+        input.className='tabName';input.value=doc.name;
+        input.setAttribute('aria-label','Tab name');
+        input.setAttribute('enterkeyhint','done');
+        input.autocomplete='off';input.spellcheck=false;
+        function finish(save,focus=false){
+          input.onblur=null;
+          input.remove();
+          if(save&&docs.rename(doc,input.value)){
+            label();onRename(doc);
+          }
+          if(focus)(active?tab:pencil).focus({preventScroll:true});
+        }
+        input.onblur=()=>finish(true);
+        input.onkeydown=e=>{
+          e.stopPropagation();
+          if(e.isComposing)return;
+          if(e.key==='Enter'||e.key==='Escape'){
+            e.preventDefault();finish(e.key==='Enter',true);
+          }
+        };
+        wrap.append(input);input.focus();input.select();
+      }
+      pencil.onclick=edit;
+      tab.onclick=()=>active?edit():activate(doc,true);
       tab.onkeydown=e=>{
+        if(e.key==='F2'){e.preventDefault();edit();return}
         const n=docs.items.length;
         const j={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];
         if(j===undefined)return;
         e.preventDefault();activate(docs.items[j],true);
       };
       if(docs.items.length>1){
-        const x=document.createElement('button');
-        x.className='tabClose';x.title='Close '+doc.name;x.setAttribute('aria-label',x.title);
+        x.className='tabClose';
         x.innerHTML=icon('close');x.onclick=()=>close(doc);wrap.append(x);
       }
       if(active)selected=tab;

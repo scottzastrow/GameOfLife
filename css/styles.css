@@ -583,7 +583,7 @@ dialog .modalbar{z-index:2}
 .documentBar,#imageTabs,.imageTab,.layerActions,.placeHere{display:flex;align-items:center}
 .documentBar{gap:5px;border-bottom:1px solid var(--line);padding-top:12px}
 #imageTabs{position:relative;overflow:auto;min-width:0;gap:5px;scrollbar-width:thin}
-.imageTab{flex:none;background:#141923;border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+.imageTab{position:relative;flex:none;background:#141923;border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
 .imageTab:has([aria-selected=true]){background:#1d2933;border-bottom-color:var(--a)}
 .imageTab button{border:none;background:transparent;border-radius:6px;font-weight:500;color:#bac6d9;height:37px}
 .imageTab [role=tab]{padding:0 12px}
@@ -592,6 +592,11 @@ dialog .modalbar{z-index:2}
 .imageTab canvas{width:23px;height:23px;position:static;pointer-events:none;image-rendering:pixelated}
 .imageTab button:hover{background:#2c3847;color:white}
 .imageTab button:focus-visible{outline-offset:-2px}
+.imageTab .tabRename{width:26px;height:26px;padding:4px;margin-right:3px;color:#adb9ce}
+.imageTab .tabRename svg{width:14px}
+.imageTab .tabRename:hover{color:var(--a)}
+.imageTab [aria-selected=true] span{cursor:text}
+.imageTab .tabName{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);background:#0b1420;color:var(--text);border:1px solid var(--a);border-radius:6px;padding:0 8px;font-size:.92rem;outline:none}
 .imageTab .tabClose{width:26px;height:26px;margin-right:5px;padding:4px}
 .imageTab .tabClose svg{width:15px}
 .documentBar>.flat{flex:none;margin-bottom:4px}

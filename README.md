@@ -32,6 +32,7 @@ Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative
 
 [Import image](https://scottzastrow.github.io/GameOfLife/#import) opens the preview. Pick a file, preset or saved MVO object. **Open in new tab** creates a separate image inside Life Planes. The new document starts at tick zero with a copy of the current rule settings. Check **Add to current tab** to combine images instead. During Morph, imports always open separately.
 
+- Click the selected tab name, use the pencil on any tab, or press **F2** with a tab focused. **Enter** or clicking away accepts a name. **Esc** cancels. Blank names keep the current name. Duplicate names get a number. Morph labels update immediately. **Save object** suggests your new name and leaves any previously saved object intact.
 - **+** opens a blank tab. Switch by name or with the left and right arrow keys on a tab. Each image keeps its own layers, view, clock settings, playback position and undo history. Background images pause. A suspended morph reopens at the same point.
 - Close an image with **×**. The curved arrow beside **+** reopens the most recently closed tab. Tabs last for this page session. Use **Save object** before reloading to keep a completed MVO drawing.
 - In **View 1**, choose a color to edit or morph. In **View 3**, use the Edit and Morph controls above each plane. The main **Morph** button starts with all layers. **Apply to** selects a single color or all three.

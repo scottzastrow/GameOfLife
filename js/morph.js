@@ -22,6 +22,7 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     config.settings[scope]={from:from.value,to:to.value,ticks:ticks.value,duration:duration.value,
       linked:link.checked,repeat:repeat.checked,position};
   }
+  const choiceLabel=(s,fits)=>(s.tab?'Tab · ':'')+s.name+(fits?'':' · unbounded only');
   function populate(target,fallback={}){
     scope=target;layer.value=String(scope);
     const prefs=config.settings[scope]||fallback;
@@ -38,8 +39,7 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
       select.replaceChildren();
       for(const s of choices){
         const fits=objects.fits(s,config.limit);
-        const title=(s.tab?'Tab · ':'')+s.name+(fits?'':' · unbounded only');
-        const option=new Option(title,s.id||s.name);
+        const option=new Option(choiceLabel(s,fits),s.id||s.name);
         option.disabled=!fits;
         select.add(option);
       }
@@ -175,7 +175,18 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     if(e.key==='Escape'&&e.target.tagName!=='SELECT')close(false);
     if(pair&&e.key===' '&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();play()}
   });
-  return {open,pausePreview(){
+  return {open,renameTab(doc){
+    if(!config)return;
+    const i=choices.findIndex(s=>s.tab&&s.id===doc.id);
+    if(i<0)return;
+    const item=choices[i];
+    item.name=doc.name;
+    for(const [select,id] of [[from,'firstName'],[to,'lastName']]){
+      select.options[i].text=choiceLabel(item,objects.fits(item,config.limit));
+      if(select.selectedIndex===i)$(id).textContent=item.name;
+    }
+    if(pair)show(position);
+  },pausePreview(){
     auto=false;
     if(request)pause();
   },suspend(){

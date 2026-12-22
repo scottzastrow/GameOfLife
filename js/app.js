@@ -535,6 +535,7 @@ const dialogs=[welcome,guide,about,rules,$('importer'),$('objectDialog')];
 const library=window.MvoObjects.mount({
   pause:stop,
   capture:()=>current().layers.map(l=>Array.from(l.living,E.xy)),
+  suggestedName:()=>docs.active.renamed?docs.active.name:'',
   onSaved(item){
     $('importer').close();
     if(savedView)morph.suspend();
@@ -646,7 +647,7 @@ function openImage(title,cells=null){
   tell(cells?'Opened in a new tab. Edit a color or choose Morph.':'');
 }
 imageTabs=window.LifeDocuments.mount({
-  docs,icon,activate,boards:()=>seeds,
+  docs,icon,activate,boards:()=>seeds,onRename:doc=>morph.renameTab(doc),
   add:()=>openImage('Untitled'),
   close(doc){
     if(pointer||docs.items.length===1)return;
