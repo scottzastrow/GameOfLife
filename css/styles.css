@@ -396,3 +396,104 @@ dialog .modalbar{z-index:2}
   nav .picker.examples span,nav .picker.examples svg.down{display:none}
   nav .picker.examples svg:first-child{display:block}
 }
+
+/* Static pixel art */
+#importer{width:min(94vw,548px)}
+.importBody{gap:11px;padding-block:15px}
+#imageModes .group button{padding-inline:10px}
+#artShelf,#layerSlots{display:grid;gap:6px;grid-template-columns:repeat(8,minmax(0,1fr))}
+#artShelf button{background:#10151e;width:100%;height:auto;aspect-ratio:1;padding:2px;border-radius:8px}
+#artShelf button:hover{background:var(--line)}
+#artShelf button[aria-pressed=true]{background:#1a3633;border-color:var(--a)}
+#artShelf canvas,.artChoice canvas{position:static;pointer-events:none;image-rendering:pixelated;touch-action:auto}
+#artShelf canvas{width:100%;height:auto}
+#layerSlots{grid-template-columns:repeat(3,minmax(0,1fr))}
+#layerSlots button{flex-direction:column;gap:5px;color:var(--tint);padding:7px;height:auto;align-items:flex-start}
+#layerSlots button[aria-pressed=true]{background:color-mix(in srgb,var(--tint) 10%,var(--panel));border-color:var(--tint)}
+#layerSlots span{font-size:.78rem;color:#d6dce9;text-overflow:ellipsis;overflow:hidden;max-width:100%;font-weight:400}
+#gridPicker select{margin-left:auto}
+#gridPicker output{min-width:9ch;text-align:right}
+.imageStage{height:clamp(128px,23dvh,204px)}
+@media(max-height:790px){
+  .importBody{gap:8px;padding-block:10px}
+  .imageStage{height:clamp(110px,20dvh,150px)}
+}
+@media(max-width:520px){
+  #artShelf{gap:3px}
+  #artShelf button{padding:0;border-radius:5px}
+  #imageModes .group{width:100%}
+  #imageModes .group button{flex:auto;padding-inline:3px;font-size:.78rem}
+  #imageModes>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #gridPicker{gap:5px}
+  #gridPicker output{min-width:8ch}
+  .importBody{gap:9px}
+}
+
+/* Morph uses the same one- and three-canvas layouts as Life. */
+.morphOnly,.morphing nav>:not(#morphButton),.morphing .controls>:is(#drawing,#coupling,.end),
+.morphing .boards :is(.clock,.pattern,.delta,#mixTitle),.morphing :is(.transport,.tools,footer){display:none}
+.morphing .morphOptions,.morphBar,.morphOptions label,.morphTrack,.artChoice{display:flex;align-items:center}
+.morphOptions{gap:12px;flex:1;font-size:.9rem;color:#c6cfe0}
+.morphOptions label{gap:10px}
+.morphOptions .duration{margin-left:auto}
+.artChoice,.duration select{background:var(--panel);border:1px solid #374052;border-radius:9px}
+.artChoice{gap:3px;padding-left:8px}
+.artChoice canvas{width:32px;height:32px;flex:none}
+.morphOptions select{cursor:pointer;background:transparent;border:none;color:var(--text);padding:10px 5px;font-size:.93rem}
+.morphOptions option{background:var(--panel);color:var(--text)}
+.morphOptions option:disabled{color:#828c9f}
+.duration select{background:var(--panel);border:1px solid #374052;border-radius:8px}
+.morphOptions select:focus-visible{outline:2px solid var(--a);border-radius:7px}
+.morphing .boards canvas{cursor:default;pointer-events:none;touch-action:auto}
+.morphing .boards .selected{border-color:#465166}
+.morphing .plane.selected h2{color:var(--text)}
+.morphing .morphPlayback{display:block;margin-top:18px}
+.morphBar{padding:16px;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.morphTrack{gap:12px;flex:1}
+#morphPercent{min-width:4ch;text-align:right;font:600 .94rem var(--mono);color:var(--a)}
+#morphPlay{background:var(--a);color:#0b2822;min-width:135px;font-weight:650}
+#useMorph{background:#243046;color:#ecf2ff}
+#useMorph:hover{background:#364660}
+.morphPlayback p{text-align:center;margin:13px 4px;font-size:.89rem;color:var(--mute)}
+.morphPlayback b{color:var(--text)}
+@media(min-width:1001px) and (max-width:1120px){
+  .sub{display:none}
+}
+@media(min-width:761px) and (max-width:900px){
+  nav{gap:6px}nav button,nav .picker{padding-inline:8px}
+  .morphOptions,.morphOptions label{gap:6px}
+  .morphOptions select{font-size:.84rem}
+  .artChoice canvas{width:24px;height:24px}
+}
+@media(max-width:760px){
+  .morphing .controls{grid-template-columns:1fr auto}
+  .morphOptions{grid-column:1/-1;position:relative;justify-content:space-between;gap:3px}
+  .morphOptions label{flex-direction:column;align-items:start;gap:3px}
+  .morphOptions .duration{position:absolute;top:-48px;right:0;flex-direction:row;align-items:center;gap:6px}
+  .morphOptions select{font-size:.8rem;padding:9px 2px}
+  .artChoice{padding-left:4px}.artChoice canvas{width:23px;height:23px}
+  .morphBar{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:7px;padding:9px}
+  #morphPlay,.morphBar button{min-width:0;padding-inline:4px;font-size:.81rem;gap:5px}
+  .morphTrack{grid-column:1/-1;grid-row:1}
+  .morphPlayback p{font-size:.81rem;margin-top:8px}
+  .morphing .morphPlayback{position:static;bottom:2px;background:var(--bg);padding-block:4px;z-index:3;margin-top:7px}
+  .morphing .boards[data-n="3"] .stage{height:clamp(122px,calc((100dvh - 489px)/3),240px)}
+  .morphing .boards[data-n="3"] .meta{display:none}
+  .morphing .boards[data-n="3"] .bar{height:34px}
+  .morphing .boards[data-n="3"]{gap:7px}
+  .morphing .boards[data-n="3"] h2{font-size:.86rem}
+  .morphing .boards[data-n="3"]~.morphPlayback{position:sticky}
+  .morphing nav #morphButton span{display:inline}
+}
+@media(max-width:490px){
+  nav .picker.examples span,nav .picker.examples svg.down{display:none}
+  nav .picker.examples svg:first-child{display:block}
+  nav{gap:3px}nav button,nav .picker{padding-inline:6px}
+}
+@media(max-width:375px){
+  nav button,nav .picker{padding-inline:4px}
+  nav button svg,nav .picker svg:first-child{width:16px}
+  .artChoice canvas{display:none}
+  #morphPlay svg{display:none}
+  .morphing .artChoice select{width:113px}
+}

@@ -28,14 +28,37 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Choose **About** for the credits and interactive demonstration.
 
-## Turn pixel art into live cells
+## Morph between two presets
 
-1. Choose **Import image**. Try the sample butterfly, choose a file, or drop an image on the drawing area. The image is processed locally in your browser.
-2. Select **Three colors** to distribute the pixels among the layers. To put the whole design on one layer, first pick its swatch under **Draw on**, then choose that color in the import window.
-3. Adjust **Grid size** to change the detail. The longer side can be up to 128 cells, or 13 in the wrapping grid. Use **Keep** to filter out light or dark backgrounds. Transparent pixels are skipped.
-4. Choose **Add to canvas** to add the cells at the center of the current view. This makes the edited state your new starting pattern. **Undo** restores the previous drawing. Press **Play** to start evolving the picture, then toggle between **1** and **3** while it runs.
+[Open Flower → Butterfly](https://scottzastrow.github.io/GameOfLife/#morph) or choose **Morph**. The default transition takes six seconds. You can select any two different presets from Flower, Butterfly, Tree, Human, DNA helix, Snowflake, Spiral galaxy and Gopher.
 
-The importer accepts PNG, JPEG, WebP, GIF and BMP files supported by the browser. Animated files provide a single starting frame. Green-dominant pixels become mint, blue-dominant pixels become violet, and red-dominant pixels become orange. For neutral colors, shadows go to violet, midtones to orange and highlights to mint. A limited palette can leave one or two layers empty.
+1. Set **Duration** from 1 to 60 seconds, then press **Play morph**. The arrow button reverses the path. Switch between **View 1** and **View 3** to inspect how the colors move.
+2. Drag the slider to stop anywhere or choose **Halfway** for an exact 50% blend.
+3. **Use as start** replaces your drawing with that frame at generation zero. Press **Play** to let the Life rules take over. **Undo** restores the previous drawing. **Exit morph** leaves your drawing intact and resumes playback if it was running.
+
+Life pauses during the preview. Within each color, the Hungarian algorithm pairs pixels to minimize the total squared distance traveled. When the counts differ, some routes share a start or end point. For a fraction of elapsed time `t`, each route moves a fraction `3t² − 2t³` toward its destination. At half time every route is exactly halfway. Pausing snaps positions to the nearest grid cell. Same-color arrivals merge, while different colors retain their own cells and appear white together. Once you start Life, the destination has no further influence.
+
+For a repeatable experiment, start with the default Flower → Butterfly pairing and select **Halfway**. The unbounded grid starts with 78 mint, 110 violet and 57 orange cells. With the initial clocks and Loop settings, one **Step** changes mint to 63. Rewind and try another starting time.
+
+## Pixel Art Import Standard v1.0
+
+Choose **Import image** to try a built-in preset, select a file or drop an image on the drawing area. The browser processes images on your device. Each picture supplies a single starting pattern. Animated formats use only their first frame.
+
+| Input | Use |
+| --- | --- |
+| PNG | Preferred for pixel art with a transparent background |
+| GIF | First frame only |
+| WebP | Static artwork or first frame |
+| BMP | Bitmap artwork |
+| JPG or JPEG | Photographs and other continuous-tone images |
+
+- **Original** preserves one pixel per cell up to 128 × 128. Larger inputs scale proportionally to fit. The wrapping grid caps the longest side at 13 cells.
+- Choose **16**, **32**, **64** or **128** for a standard longest side, or **Custom** for another size. Nearest-neighbor sampling preserves hard edges. Non-square images keep their proportions within whole-cell rounding.
+- **All visible pixels** keeps pixels with alpha at least 128 out of 255. Choose **Darker pixels** or **Lighter pixels** to filter by brightness.
+- **Three colors** assigns green-dominant pixels to mint (A), blue-dominant pixels to violet (B) and red-dominant pixels to orange (C). For neutral colors, shadows go to violet, midtones to orange and highlights to mint. For exact palette matches, use `#5BEFC6`, `#B59AFF` and `#FFB568`.
+- For a single color, pick its drawing swatch before opening the importer, then choose the corresponding **only** button.
+- **By layer** accepts a separate file or preset for each color. Select a layer and choose its image, then repeat for the other layers. Each occupies its own layer even when pixels coincide. All layers share a center and a scale.
+- **Add to canvas** adds the preview to your existing drawing and starts at tick zero. **Undo** restores the previous state.
 
 ## Starting over
 
@@ -99,6 +122,8 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/life.js` | Sparse grids, independent clocks and connection rules |
 | `js/timeline.js` | Continuous playback, incremental updates and rolling history |
 | `js/patterns.js` | Presets and repeatable examples |
+| `js/pixel-art.js` | Eight original three-color patterns and palette |
+| `js/morph.js` | Pixel matching, timed preview and frame selection |
 | `js/image-import.js` | Local image sampling, color separation and preview |
 | `js/app.js` | Color layers, canvas views, editing and playback |
 | `tests/engine.test.cjs` | Engine regression tests |

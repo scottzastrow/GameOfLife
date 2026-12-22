@@ -20,18 +20,6 @@ function layerFor(r,g,b){
   if(g>=r&&g>=b)return 0;
   return b>r?1:2;
 }
-function suggestFilter({data,width,height}){
-  let sum=0,count=0;
-  for(let i=0;i<data.length;i+=4){
-    if(data[i+3]<128)return 'all';
-    const x=i/4%width,y=Math.floor(i/4/width);
-    if(x===0||x===width-1||y===0||y===height-1){
-      sum+=brightness(data[i],data[i+1],data[i+2]);
-      count++;
-    }
-  }
-  return sum/count>127?'dark':'light';
-}
 function convert({data,width,height},filter,threshold,layer=-1){
   const cells=[[],[],[]];
   for(let i=0;i<data.length;i+=4){
@@ -44,92 +32,155 @@ function convert({data,width,height},filter,threshold,layer=-1){
   return cells;
 }
 
-// A small original sprite gives the preview a working example before a file is chosen.
-function butterfly(colors){
-  const half=[
-    '........b...', '.........b..', '.aa.......b.', '.aaaa......b',
-    '.accca.....b', '..acccaa..bb', '..acbbbaa.bb', '...abbccabbc',
-    '....aaaccbbc', '......bbbbbc', '....aaaacbbb', '...aaccab.bb',
-    '...acccab..b', '...acabb...b', '....ab......', '...a........'
-  ];
-  const sample=document.createElement('canvas');
-  sample.width=half[0].length*2-1;sample.height=half.length;
-  const ctx=sample.getContext('2d');
-  half.forEach((line,y)=>Array.from(line).forEach((letter,x)=>{
-    if(letter==='.')return;
-    ctx.fillStyle=colors['abc'.indexOf(letter)];
-    ctx.fillRect(x,y,1,1);ctx.fillRect(sample.width-1-x,y,1,1);
-  }));
-  return sample;
+// Read the format from the file itself. The picker can supply an empty MIME type.
+function format(bytes){
+  const ascii=(i,n)=>String.fromCharCode(...bytes.slice(i,i+n));
+  if(ascii(0,8)==='\x89PNG\r\n\x1a\n')return 'PNG';
+  if(ascii(0,3)==='\xff\xd8\xff')return 'JPEG';
+  if(['GIF87a','GIF89a'].includes(ascii(0,6)))return 'GIF';
+  if(ascii(0,4)==='RIFF'&&ascii(8,4)==='WEBP')return 'WebP';
+  if(ascii(0,2)==='BM')return 'BMP';
+  return null;
 }
 
+// These presets use the same sampling convention in the importer and in Morph.
+function resample(picture,width,height){
+  if(picture.width===width&&picture.height===height)return picture;
+  const data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const u=Math.floor((x+.5)*picture.width/width);
+    const v=Math.floor((y+.5)*picture.height/height);
+    const i=(v*picture.width+u)*4;
+    data.set(picture.data.subarray(i,i+4),(y*width+x)*4);
+  }
+  return {width,height,data};
+}
+function renderIcon(canvas,sprite){
+  canvas.width=sprite.width;canvas.height=sprite.height;
+  canvas.getContext('2d').putImageData(new ImageData(sprite.data,sprite.width,sprite.height),0,0);
+}
+function measure(pictures,limit,requested=0){
+  const width=Math.max(...pictures.map(p=>p?.width||0));
+  const height=Math.max(...pictures.map(p=>p?.height||0));
+  if(!width||!height)return {width:1,height:1,native:0,scale:1};
+  const native=Math.max(width,height),edge=Math.min(limit,requested||native);
+  const [w,h]=dimensions(width,height,edge);
+  return {width:w,height:h,native,scale:edge/native};
+}
+// Scale all files together. Do not stretch smaller layers to fill the frame.
+function compose(pictures,layout,filter,threshold,target,sample=resample){
+  const cells=[[],[],[]];
+  pictures.forEach((picture,i)=>{
+    if(!picture)return;
+    const pixels=sample(picture,Math.max(1,Math.round(picture.width*layout.scale)),Math.max(1,Math.round(picture.height*layout.scale)));
+    const split=convert(pixels,filter,threshold,target==='slots'?i:target);
+    split.forEach((layer,j)=>{if(layer.length)cells[j]=layer});
+  });
+  return cells;
+}
 function mount({colors,hues,settings,canOpen,pause,place,slider}){
   const $=id=>document.getElementById(id);
   const dialog=$('importer'),picker=$('imageFile'),size=$('imageSize'),filter=$('pixelFilter');
   const preview=$('imagePreview'),apply=$('placeImage'),cutoff=$('cutoff'),error=$('imageError');
-  const sampler=document.createElement('canvas');
-  const source=sampler.getContext('2d',{willReadFrequently:true});
-  let image=null,converted=null,active=0,split=true,version=0;
+  const sampler=document.createElement('canvas'),source=sampler.getContext('2d',{willReadFrequently:true});
+  const art=root.PixelArt.sprites,buttons=[],slots=[];
+  let inputs=[],active=0,slot=0,mode='all',limit=128,version=0;
+  const reading=new Set();
+  const index=()=>mode==='slots'?slot+1:0;
   function release(){
-    image?.close?.();image=null;converted=null;
+    version++;reading.clear();
+    inputs.forEach(item=>item?.bitmap?.close());inputs=[];
     picker.value='';sampler.width=preview.width=1;
   }
-  function sample(){
-    const [width,height]=dimensions(image.width,image.height,+size.value);
+  function sample(image,width,height){
+    if(image.data)return resample(image,width,height);
     sampler.width=width;sampler.height=height;
-    source.imageSmoothingEnabled=width<image.width||height<image.height;
-    source.imageSmoothingQuality='high';
-    source.drawImage(image,0,0,width,height);
+    source.imageSmoothingEnabled=false;
+    source.drawImage(image.bitmap,0,0,width,height);
     return source.getImageData(0,0,width,height);
   }
   function update(){
-    if(!image)return;
-    const pixels=sample(),{width,height}=pixels;
-    const cells=convert(pixels,filter.value,+cutoff.value,split?-1:active);
-    converted=cells;
+    const multiple=mode==='slots',selected=inputs[index()];
+    const pictures=multiple?inputs.slice(1):[inputs[0]];
+    const target=multiple?'slots':mode==='all'?-1:active;
+    const requested=size.value==='custom'?+$('customEdge').value:+size.value;
+    const layout=measure(pictures,limit,requested);
+    const {width,height,native}=layout;
+    const cells=compose(pictures,layout,filter.value,+cutoff.value,target,sample);
     const count=cells.reduce((n,layer)=>n+layer.length,0);
     $('imageCount').textContent=count.toLocaleString('en-US')+(count===1?' cell':' cells');
-    $('dimensions').textContent=width+' × '+height;
+    $('imageName').textContent=selected?.name||(multiple?'Choose a picture for '+hues[slot]:'');
+    $('dimensions').textContent=pictures.some(Boolean)?width+' × '+height:'';
+    size.options[0].text=native>limit?'Fit to '+limit:'Original';
+    $('customRow').hidden=size.value!=='custom';
     $('cutoffRow').hidden=filter.value==='all';
     $('cutoffValue').textContent=cutoff.value;
-    $('oneColor').setAttribute('aria-pressed',!split);
-    $('allColors').setAttribute('aria-pressed',split);
-    slider(size);slider(cutoff);
-    apply.disabled=!count;
+    $('layerSlots').hidden=!multiple;
+    $('filePrompt').textContent=multiple?'Choose a layer, then a file or preset.':'PNG, GIF, WebP, BMP or JPEG · First frame only';
+    $('chooseImage').title=multiple?'Choose image for '+hues[slot]:'Choose an image from your device';
+    for(const b of dialog.querySelectorAll('[data-target]'))b.setAttribute('aria-pressed',b.dataset.target===mode);
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',selected===art[i]));
+    slots.forEach((b,i)=>{
+      b.setAttribute('aria-pressed',slot===i);
+      b.lastElementChild.textContent=inputs[i+1]?.name||'Empty';
+    });
+    slider($('customEdge'));slider(cutoff);
     preview.hidden=!count;error.hidden=!!count;
-    if(!count)error.textContent='No cells selected. Try a different brightness or pixel setting.';
+    apply.disabled=!count||reading.size>0;
+    if(!count)error.textContent=pictures.some(Boolean)?'No cells selected. Try another brightness or pixel setting.':'Select a layer and choose an image or a preset for it.';
     const step=10;
     preview.width=width*step;preview.height=height*step;
-    const ctx=preview.getContext('2d');
+    const ctx=preview.getContext('2d'),filled=new Set();
     cells.forEach((points,i)=>{
-      ctx.fillStyle=colors[i];
-      for(const [x,y] of points)ctx.fillRect((x+Math.floor(width/2))*step,(y+Math.floor(height/2))*step,9,9);
+      for(const [x,y] of points){
+        const pos=y*width+x;
+        ctx.fillStyle=filled.has(pos)?'#ffffff':colors[i];
+        filled.add(pos);
+        ctx.fillRect((x+Math.floor(width/2))*step,(y+Math.floor(height/2))*step,9,9);
+      }
     });
     preview.setAttribute('aria-label',hues.map((h,i)=>h+' '+cells[i].length).join(', ')+' live cells');
+    apply.onclick=()=>{if(count&&!apply.disabled){place(cells);dialog.close()}};
   }
-  function prepare(bitmap,name){
-    image=bitmap;
-    $('imageName').textContent=name;
-    size.value=Math.min(+size.max,Math.max(image.width,image.height),64);
-    filter.value=suggestFilter(sample());cutoff.value=128;
+  function setInput(image,at=index()){
+    reading.delete(at);inputs[at]?.bitmap?.close();
+    inputs[at]=image;
+    if(at===0){size.value='0';filter.value='all';cutoff.value=128}
     update();
-    if(apply.disabled&&filter.value!=='all'){filter.value='all';update()}
   }
+  function chooseLayer(i){
+    slot=i;update();
+  }
+  art.forEach(sprite=>{
+    const b=document.createElement('button'),canvas=document.createElement('canvas');
+    b.title=sprite.name;b.setAttribute('aria-label',sprite.name);
+    b.onclick=()=>setInput(sprite);
+    renderIcon(canvas,sprite);b.append(canvas);buttons.push(b);$('artShelf').append(b);
+  });
+  hues.forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.style.setProperty('--tint',colors[i]);b.textContent=name;
+    b.append(document.createElement('span'));b.onclick=()=>chooseLayer(i);
+    slots.push(b);$('layerSlots').append(b);
+  });
   async function read(file){
     if(!file)return;
-    const pending=++version;
-    release();
-    apply.disabled=true;preview.hidden=true;error.hidden=false;
-    $('imageCount').textContent='';$('imageName').textContent=file.name;
+    const pending=version,at=index();
+    if(reading.has(at))return;
+    reading.add(at);
+    picker.value='';apply.disabled=true;preview.hidden=true;error.hidden=false;
     error.textContent='Reading image…';
+    let bitmap;
     try{
-      if(!/^image\/(png|jpeg|webp|gif|bmp)$/i.test(file.type))throw new Error('Unsupported format');
-      const bitmap=await createImageBitmap(file);
-      if(pending!==version||!dialog.open){bitmap.close();return}
-      prepare(bitmap,file.name);
+      const kind=format(new Uint8Array(await file.slice(0,12).arrayBuffer()));
+      if(!kind)throw new Error('Unsupported format');
+      bitmap=await createImageBitmap(file);
+      if(pending!==version||!dialog.open||!reading.has(at)){bitmap.close();return}
+      setInput({bitmap,width:bitmap.width,height:bitmap.height,name:file.name},at);
     }catch{
-      if(pending!==version||!dialog.open)return;
-      release();
+      bitmap?.close();
+      if(pending!==version||!dialog.open||!reading.has(at))return;
+      reading.delete(at);apply.disabled=true;preview.hidden=true;error.hidden=false;
       error.textContent='Choose a readable PNG, JPEG, WebP, GIF or BMP image.';
     }
   }
@@ -137,38 +188,43 @@ function mount({colors,hues,settings,canOpen,pause,place,slider}){
     if(!canOpen())return;
     pause();
     const config=settings();
-    active=config.active;size.max=config.limit;split=true;
+    active=slot=config.active;limit=config.limit;mode='all';
+    inputs=[null,null,null,null];
+    $('customEdge').max=limit;$('customEdge').value=Math.min(32,limit);
+    for(const opt of size.options)opt.hidden=opt.disabled=+opt.value>limit;
     $('oneColor').textContent=hues[active]+' only';
     $('oneColor').style.setProperty('--tint',colors[active]);
     dialog.showModal();dialog.scrollTop=0;
+    setInput(file?null:art.find(s=>s.name==='Butterfly'));
     if(file)read(file);
-    else prepare(butterfly(colors),'Sample butterfly');
   }
   $('importButton').onclick=()=>open();
   $('chooseImage').onclick=()=>picker.click();
   picker.onchange=()=>read(picker.files[0]);
   $('closeImport').onclick=()=>dialog.close();
-  dialog.onclose=()=>{version++;release()};
-  $('allColors').onclick=()=>{split=true;update()};
-  $('oneColor').onclick=()=>{split=false;update()};
-  size.oninput=filter.onchange=cutoff.oninput=update;
-  apply.onclick=()=>{
-    if(!converted||apply.disabled)return;
-    place(converted);
-    dialog.close();
+  dialog.onclose=()=>{release();apply.onclick=null};
+  for(const b of dialog.querySelectorAll('[data-target]'))b.onclick=()=>{
+    if(mode!==b.dataset.target){mode=b.dataset.target;update()}
   };
+  size.onchange=filter.onchange=cutoff.oninput=$('customEdge').oninput=update;
   document.addEventListener('dragover',e=>{
     if(e.dataTransfer.types.includes('Files'))e.preventDefault();
   });
   document.addEventListener('drop',e=>{
-    const file=e.dataTransfer.files[0];
-    if(!file)return;
+    if(!e.dataTransfer.files.length)return;
     e.preventDefault();
-    if(dialog.open)read(file);
-    else open(file);
+    if(e.dataTransfer.files.length>1){
+      if(!dialog.open)open();
+      if(!dialog.open)return;
+      mode='slots';update();
+      error.hidden=false;error.textContent='Choose one file at a time for each color.';
+      preview.hidden=true;apply.disabled=true;return;
+    }
+    if(dialog.open)read(e.dataTransfer.files[0]);
+    else open(e.dataTransfer.files[0]);
   });
 }
-const api={dimensions,layerFor,suggestFilter,convert,mount};
+const api={dimensions,layerFor,convert,format,resample,measure,compose,renderIcon,mount};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.LifeImages=api;
 })(globalThis);

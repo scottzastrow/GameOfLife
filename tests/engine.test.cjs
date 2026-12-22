@@ -213,16 +213,104 @@ test('image detail preserves aspect ratio and fits the wrapping grid',()=>{
 });
 test('pixel art maps the three swatches to distinct layers and ignores transparency',()=>{
   const pixels={width:2,height:2,data:[91,239,198,255,181,154,255,255,255,181,104,255,0,0,0,0]};
-  assert.equal(I.suggestFilter(pixels),'all');
   assert.deepEqual(I.convert(pixels,'all',128),[[[-1,-1]],[[0,-1]],[[-1,0]]]);
   assert.deepEqual(I.convert(pixels,'all',128,2),[[],[],[[-1,-1],[0,-1],[-1,0]]]);
 });
 test('white and black backgrounds can both be filtered from an image',()=>{
   const line=(a,b)=>({width:3,height:1,data:[a,a,a,255,b,b,b,255,a,a,a,255]});
   const dark=line(255,0),light=line(0,255);
-  assert.equal(I.suggestFilter(dark),'dark');
-  assert.equal(I.suggestFilter(light),'light');
   assert.deepEqual(I.convert(dark,'dark',128),[[],[[0,0]],[]]);
   assert.deepEqual(I.convert(light,'light',128),[[[0,0]],[],[]]);
   assert.deepEqual(I.convert(line(255,255),'dark',100),[[],[],[]]);
+});
+
+const art=require('../js/pixel-art.js');
+const M=require('../js/morph.js');
+function boardOf(sprite,limit=128){
+  return M.layers(sprite,limit).map(points=>new Set(points.map(p=>E.key(...p))));
+}
+test('static file headers allow the five formats and reject unsupported content',()=>{
+  for(const [header,expected] of [
+    ['\x89PNG\r\n\x1a\n','PNG'],['GIF87a','GIF'],['GIF89a','GIF'],['BM','BMP'],
+    ['\xff\xd8\xff','JPEG'],['RIFF1234WEBP','WebP'],['RIFF1234WAVE',null],['<svg>',null],['',null]
+  ])assert.equal(I.format(Buffer.from(header,'latin1')),expected);
+});
+test('original sizes through 128 are pixel exact, including rectangular art and alpha cutoffs',()=>{
+  for(const n of [16,32,64,97,128]){
+    const image={width:n,height:n-3,data:new Uint8ClampedArray(n*(n-3)*4)};
+    image.data.set([255,0,0,127,0,255,0,128]);
+    image.data.set([0,0,255,255],image.data.length-4);
+    const info=I.measure([image],128);
+    assert.equal(info.scale,1);
+    assert.equal(I.resample(image,info.width,info.height),image);
+    const layers=I.compose([image],info,'all',128,-1);
+    assert.deepEqual(layers.map(l=>l.length),[1,1,0]);
+    assert.deepEqual(layers[0][0],[1-Math.floor(n/2),-Math.floor((n-3)/2)]);
+  }
+  const large=I.measure([{width:320,height:200}],128);
+  assert.deepEqual([large.width,large.height],[128,80]);
+  assert.equal(I.measure([null,null,null],128).native,0);
+});
+test('separate layers center differently sized pictures without stretching or losing overlaps',()=>{
+  const centered=(width,height)=>{
+    const data=new Uint8ClampedArray(width*height*4);
+    data.set([91,239,198,255],4*(Math.floor(width/2)+width*Math.floor(height/2)));
+    return {width,height,data};
+  };
+  const pics=[centered(16,16),centered(32,64),centered(3,5)];
+  const info=I.measure(pics,128);
+  assert.deepEqual([info.width,info.height],[32,64]);
+  assert.deepEqual(I.compose(pics,info,'all',128,'slots'),[[[0,0]],[[0,0]],[[0,0]]]);
+  assert.deepEqual(I.compose([null,pics[1],null],info,'all',128,'slots'),[[],[[0,0]],[]]);
+});
+test('nearest-neighbor resizing keeps pixel art edges and distinct colors',()=>{
+  const pic={width:2,height:1,data:Uint8ClampedArray.from([91,239,198,255,255,181,104,255])};
+  const layers=I.compose([pic],I.measure([pic],128,16),'all',128,-1);
+  assert.deepEqual(layers.map(layer=>layer.length),[64,0,64]);
+  assert.ok(layers[0].every(([x])=>x<0)&&layers[2].every(([x])=>x>=0));
+});
+test('eight distinct static presets have three populated layers in both grid modes',()=>{
+  assert.equal(art.sprites.length,8);
+  assert.equal(new Set(art.sprites.map(p=>p.name)).size,8);
+  for(const s of art.sprites){
+    assert.equal(s.data.length,s.width*s.height*4);
+    for(const limit of [128,13]){
+      for(const plane of boardOf(s,limit)){
+        assert.ok(plane.size>0);
+        for(const p of plane)assert.ok(E.xy(p).every(x=>Math.abs(x)<=Math.floor(limit/2)));
+      }
+    }
+  }
+  assert.deepEqual(boardOf(art.sprites[1]).map(p=>p.size),[64,62,39]);
+});
+test('every preset morph reaches exact endpoints and reverses through the same midpoint',()=>{
+  for(const limit of [128,13]){
+    for(const [i,a] of art.sprites.entries())for(const b of art.sprites.slice(i+1)){
+      const path=M.plan(a,b,limit),back=M.plan(b,a,limit);
+      assert.deepEqual(M.frame(path,0),boardOf(a,limit));
+      assert.deepEqual(M.frame(path,1),boardOf(b,limit));
+      assert.deepEqual(M.frame(path,.5),M.frame(back,.5));
+      assert.deepEqual(M.frame(path,.25),M.frame(back,.75));
+      assert.deepEqual(M.frame(path,0),M.frame(back,1));
+    }
+  }
+});
+test('the flower and butterfly midpoint is a reproducible, editable generation zero',()=>{
+  const [flower,butterfly]=art.sprites;
+  const path=M.plan(flower,butterfly);
+  const seed=M.frame(path,.5);
+  assert.deepEqual(seed.map(s=>s.size),[78,110,57]);
+  assert.notDeepEqual(seed,boardOf(flower));
+  assert.notDeepEqual(seed,boardOf(butterfly));
+  const {opts}=setup('blank');
+  const initial=E.initial(seed,opts);
+  const first=E.advance(initial,opts);
+  assert.deepEqual(first.layers.map(l=>l.living.size),[63,110,57]);
+  const timeline=new Timeline(initial,opts);
+  timeline.advanceTo(20);
+  const replay=new Timeline(E.initial(M.frame(path,.5),opts),opts);
+  replay.advanceTo(20);
+  assert.deepEqual(replay.current,timeline.current);
+  assert.deepEqual(M.frame(path,.5),seed);
+  assert.equal(initial.tick,0);
 });

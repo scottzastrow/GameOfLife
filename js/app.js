@@ -26,6 +26,8 @@ Object.assign(icons,{
   down:'<path d="m6 9 6 6 6-6"/>',
   move:'<path d="M12 3v18M3 12h18M8.5 6.5 12 3l3.5 3.5m-7 11L12 21l3.5-3.5m-9-9L3 12l3.5 3.5m11-7L21 12l-3.5 3.5"/>',
   pan:icons.hand,
+  morph:'<circle cx="6" cy="12" r="4"/><path d="M10 5h2m-2 14h2m2-11h7v8h-7z"/>',
+  swap:'<path d="M3 8h18l-5-5M21 16H3l5 5"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m3 17 5-5 3 3 5-6 5 6"/>',
   examples:'<rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/>',
   split:'<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/>',
@@ -38,13 +40,13 @@ Object.assign(icons,{
   trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/>',
   bounds:'<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 4"/>'
 });
-const colors=['#5befc6','#b59aff','#ffb568'],names=['A','B','C'];
+const colors=window.PixelArt.palette,names=['A','B','C'];
 const hues=['Mint','Violet','Orange'];
 const fmt=n=>n.toLocaleString('en-US');
 const cards=[],tabs=[],stack=$('combined');
 let options,seeds,timeline,undoStack=[],running=false,last=0,raf=0,timer;
 let fields=1,active=0,tool='draw',zoom=1,center=[0,0],span=33;
-let pointer=null,hover=null;
+let pointer=null,hover=null,morphFrame=null,savedView=null;
 const {Timeline,population:pop}=window.LifePlayback;
 const current=()=>timeline.current;
 const frameBudget=10; // milliseconds of simulation work before yielding to input and paint
@@ -136,6 +138,10 @@ function undo(){
   if(old.signature===JSON.stringify(options)){
     timeline=new Timeline(old.frame,options);
   }else frameZero();
+  if(old.view){
+    zoom=old.view.zoom;center=old.view.center;span=old.view.span;fields=old.view.fields;
+    layout();
+  }
   tell('Edit undone');display()
 }
 function setTool(t){
@@ -238,7 +244,7 @@ function render(canvas,layer,color,mixed){
   ctx.restore()
 }
 function paint(){
-  const frame=current();
+  const frame=morphFrame||current();
   $('magnification').textContent=Math.round(100*zoom)+'%';
   if(!$('mix').hidden){
     const mixed=new Map();let shared=0;
@@ -277,11 +283,12 @@ function layout(){
   mix.hidden=!single;
   mix.style.setProperty('--tint',colors[active]);
   $('mixTitle').textContent=hues[active];
-  stack.setAttribute('aria-label','Shared canvas. Editing '+hues[active]+' layer.');
+  stack.setAttribute('aria-label',savedView?'Morph with all three layers':'Shared canvas. Editing '+hues[active]+' layer.');
   $('legendText').textContent=!mix.hidden?'White cells belong to multiple colors'
     :isolated?'Each layer runs independently':'White marks cells affected by another layer';
   cards.forEach((c,i)=>{
     c.el.hidden=single;
+    c.canvas.setAttribute('aria-label',savedView?hues[i]+' morph layer':'Editable plane '+names[i]+'. Arrow keys select a cell. X toggles it.');
     // Keep one clock and pattern menu per color across all layouts.
     const host=single&&i===active?mix:c.el;
     const bar=host.querySelector('.bar'),meta=host.querySelector('.meta');
@@ -335,11 +342,12 @@ function wire(canvas,index){
   const plane=()=>index===-1?active:index;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onwheel=e=>{
+    if(savedView)return;
     if(e.ctrlKey||e.metaKey)return;
     e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15,canvas,pos(e))
   };
   canvas.onpointerdown=e=>{
-    if(pointer||!e.isPrimary)return;
+    if(savedView||pointer||!e.isPrimary)return;
     e.preventDefault();canvas.focus({preventScroll:true});
     const mode=e.button!==0||e.shiftKey?'pan':tool;
     const cell=locate(canvas,pos(e)),i=plane();
@@ -358,6 +366,7 @@ function wire(canvas,index){
     frameZero();display()
   };
   canvas.onpointermove=e=>{
+    if(savedView)return;
     const pt=pos(e),cell=locate(canvas,pt),p=pointer;
     if(!p){
       if(!running&&tool!=='pan'&&(hover?.[0]!==cell[0]||hover?.[1]!==cell[1])){hover=cell;paint()}
@@ -380,6 +389,7 @@ function wire(canvas,index){
   canvas.onpointerleave=()=>{if(!pointer){hover=null;paint()}};
   canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId){pointer=null;hover=null;paint()}};
   canvas.onkeydown=e=>{
+    if(savedView)return;
     if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
     if(plane()!==active)selectLayer(plane());
     e.preventDefault();stop();
@@ -416,7 +426,6 @@ names.forEach((name,i)=>{
     seeds[i]=E.translate(P.seed(pattern.value),0,0,options.size);
     pattern.selectedIndex=0;frameZero();fit(true);display()
   };
-  canvas.setAttribute('aria-label','Editable plane '+name+'. Arrow keys select a cell. X toggles it.');
   wire(canvas,i);
   const total=document.createElement('span');
   total.style.setProperty('--tint',colors[i]);$('totals').append(total);
@@ -505,7 +514,7 @@ const welcome=$('welcome'),about=$('about'),guide=$('guide'),rules=$('rules');
 const dialogs=[welcome,guide,about,rules,$('importer')];
 window.LifeImages.mount({
   colors,hues,slider,pause:stop,
-  canOpen:()=>!pointer&&!dialogs.some(d=>d.open),
+  canOpen:()=>!savedView&&!pointer&&!dialogs.some(d=>d.open),
   settings:()=>({active,limit:options.size||128}),
   place(layers){
     const [cx,cy]=options.size?[0,0]:center.map(Math.round);
@@ -515,6 +524,44 @@ window.LifeImages.mount({
     });
     setTool('draw');frameZero();fit(true);display();
     tell('Image added. Press Play to see it change.');
+  }
+});
+
+window.LifeMorph.mount({
+  sprites:window.PixelArt.sprites,slider,icon,
+  begin(){
+    if(pointer||dialogs.some(d=>d.open))return 0;
+    savedView={zoom,center,span,running,fields};
+    stop();hover=null;zoom=1;center=[0,0];
+    tell('');layout();
+    return options.size||128;
+  },
+  draw(boards,extent){
+    span=options.size?options.size+1:extent;
+    morphFrame={layers:boards.map((living,i)=>{
+      const count=fmt(living.size);
+      cards[i].pop.textContent=count+' cells';
+      cards[i].total.textContent=count;cards[i].total.title=hues[i]+' · '+count+' cells';
+      cards[i].hint.hidden=true;
+      return {living,changed:new Set()};
+    })};
+    paint();
+  },
+  end(boards){
+    if(location.hash==='#morph'){
+      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+    }
+    const old=savedView;
+    morphFrame=null;savedView=null;
+    if(boards){
+      remember();undoStack.at(-1).view=old;seeds=boards;
+      frameZero();setTool('draw');fit(true);
+      tell('Starting pattern set. Press Play to let Life take over.');
+    }else{
+      zoom=old.zoom;center=old.center;span=old.span;fields=old.fields;
+    }
+    layout();display();
+    if(!boards&&old.running)play();
   }
 });
 
@@ -599,7 +646,7 @@ window.addEventListener('storage',e=>{
 });
 $('begin').onclick=()=>welcome.close();
 function showAbout(){
-  if(about.open)return;
+  if(about.open||savedView)return;
   stop();rules.close();welcome.close();guide.close();
   illustrate(0);about.showModal();about.scrollTop=0;
 }
@@ -610,7 +657,16 @@ about.onclose=()=>{
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   }
 };
-window.addEventListener('hashchange',()=>{if(location.hash==='#about')showAbout()});
+function showLinkedMode(){
+  if(location.hash==='#about'){showAbout();return true}
+  if(location.hash!=='#morph')return false;
+  if(!savedView){
+    for(const dialog of dialogs)dialog.close();
+    $('morphButton').click();
+  }
+  return true;
+}
+window.addEventListener('hashchange',showLinkedMode);
 $('help').onclick=()=>{stop();guide.showModal();guide.scrollTop=0};
 $('close').onclick=()=>guide.close();
 for(const dialog of dialogs)dialog.onclick=e=>{
@@ -618,7 +674,7 @@ for(const dialog of dialogs)dialog.onclick=e=>{
   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
 };
 document.addEventListener('keydown',e=>{
-  if(pointer||dialogs.some(d=>d.open)||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
+  if(savedView||pointer||dialogs.some(d=>d.open)||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.key===' '&&e.target.tagName==='BUTTON')return;
   const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(1.25),'=':()=>zoomBy(1.25),'-':()=>zoomBy(.8)};
@@ -629,6 +685,5 @@ load('blank');
 const resize=new ResizeObserver(paint);
 for(const c of cards)resize.observe(c.canvas);
 resize.observe(stack);
-if(location.hash==='#about')showAbout();
-else openWelcome();
+if(!showLinkedMode())openWelcome();
 })();
