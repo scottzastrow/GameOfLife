@@ -7,6 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../js/life.js');
+const {Timeline,population} = require('../js/timeline.js');
 const {seed,setup} = require('../js/patterns.js');
 
 function simulate(name, count, mode, ticks, extra={}) {
@@ -17,6 +18,61 @@ function simulate(name, count, mode, ticks, extra={}) {
   return s.layers;
 }
 function counts(...args){return simulate(...args).map(l=>l.living.size)}
+test('ten thousand empty ticks keep all three clocks and a rolling history',()=>{
+  const {boards,opts}=setup('blank');
+  const t=new Timeline(E.initial(boards,opts),opts);
+  assert.equal(t.advanceTo(10000),true);
+  assert.equal(t.current.tick,10000);
+  assert.equal(t.firstTick,9680);
+  assert.deepEqual(t.current.layers.map(l=>l.turns),[10000,5000,3333]);
+  assert.equal(population(t.current),0);
+  assert.throws(()=>t.advanceTo(9679),RangeError);
+});
+test('a lone cell dies and stays dead as time continues',()=>{
+  const {boards,opts}=setup('blank');
+  boards[0].add('0,0');
+  const t=new Timeline(E.initial(boards,opts),opts);
+  t.advanceTo(1);
+  assert.equal(population(t.current),0);
+  t.advanceTo(800);
+  assert.equal(t.current.tick,800);
+  assert.equal(population(t.current),0);
+});
+test('still lifes and oscillators survive a long run, a seek and resuming',()=>{
+  const {opts}=setup('blank');
+  opts.mode='isolated';
+  const t=new Timeline(E.initial([seed('Block'),seed('Blinker'),new Set()],opts),opts);
+  t.advanceTo(1000);
+  const end=t.current;
+  assert.deepEqual(end.layers[0].living,seed('Block'));
+  assert.deepEqual(end.layers[1].living,seed('Blinker'));
+  t.advanceTo(998);
+  assert.notDeepEqual(t.current.layers[1].living,seed('Blinker'));
+  t.advanceTo(1001);
+  assert.deepEqual(t.current,E.advance(end,opts));
+});
+test('a large tick can yield or be canceled without publishing half a generation',()=>{
+  const {boards,opts}=setup('blank');
+  for(let i=0;i<4501;i++)for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){
+    boards[0].add(E.key(4*i+x,y));
+  }
+  const start=E.initial(boards,opts);
+  const t=new Timeline(start,opts);
+  assert.equal(t.advanceTo(1,-Infinity),false);
+  assert.equal(t.current,start);
+  t.cancel();
+  assert.equal(t.pending,null);
+  let yields=0;
+  while(!t.advanceTo(1,-Infinity)){
+    assert.equal(t.current,start);
+    assert.ok(++yields<500);
+  }
+  assert.ok(yields>1);
+  assert.equal(population(t.current),18004);
+  assert.deepEqual(t.current.layers[0].living,boards[0]);
+  assert.equal(t.advanceTo(2),true);
+  assert.equal(population(t.current),18004);
+});
 test('blank opens three independently editable planes at tick zero',()=>{
   const {boards,opts}=setup('blank');
   const frame=E.initial(boards,opts);

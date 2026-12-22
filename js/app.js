@@ -33,20 +33,20 @@ Object.assign(icons,{
   intersect:'<circle cx="8" cy="12" r="6.7"/><circle cx="16" cy="12" r="6.7"/>',
   stack:'<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.6 2"/>',
-  expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>',
-  shrink:'<path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/>',
   dots:'<g fill="currentColor" stroke="none">'+[4,12,20].flatMap(i=>[4,12,20].map(j=>'<rect x="'+(i-2)+'" y="'+(j-2)+'" width="4" height="4" rx="1"/>')).join('')+'</g>',
   trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/>',
   bounds:'<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 4"/>'
 });
 const colors=['#5befc6','#b59aff','#ffb568'],names=['A','B','C'];
+const hues=['Mint','Violet','Orange'];
 const fmt=n=>n.toLocaleString('en-US');
 const cards=[],tabs=[],stack=$('combined');
-let options,seeds,frames,cursor,weight,undoStack=[],running=false,last=0,raf=0,timer;
-let overlay=false,focus=-1,active=0,tool='draw',zoom=1,center=[0,0],span=33;
+let options,seeds,timeline,undoStack=[],running=false,last=0,raf=0,timer;
+let fields=1,active=0,tool='draw',zoom=1,center=[0,0],span=33;
 let pointer=null,hover=null;
-const current=()=>frames[cursor];
-const pop=f=>f.layers.reduce((n,l)=>n+l.living.size+l.queued.size,0);
+const {Timeline,population:pop}=window.LifePlayback;
+const current=()=>timeline.current;
+const frameBudget=10; // milliseconds of simulation work before yielding to input and paint
 function tell(s,delay=3300) {
   clearTimeout(timer);$('notice').textContent=s;
   timer=setTimeout(()=>$('notice').textContent='',delay);
@@ -55,52 +55,44 @@ function selection(el,items){
   for(const [value,label] of items)el.add(new Option(label,value));
 }
 function frameZero(){
-  frames=[E.initial(seeds,options)];cursor=0;weight=pop(frames[0]);
-}
-function forward(){
-  if(cursor<frames.length-1){cursor++;return true}
-  if(pop(current())>18000){tell('Large population paused. Reset or erase some cells.');return false}
-  const next=E.advance(current(),options);
-  frames.push(next);cursor++;weight+=pop(next);
-  while(cursor>1&&(cursor>320||weight>370000)){
-    weight-=pop(frames.shift());cursor--;
-  }
-  return true;
+  timeline=new Timeline(E.initial(seeds,options),options);
 }
 function seek(t){
   stop();
-  if(t<frames[0].tick)frameZero();
-  if(t<=frames.at(-1).tick)cursor=t-frames[0].tick;
-  else{
-    cursor=frames.length-1;
-    while(current().tick<t&&forward()){}
+  if(t<timeline.firstTick)frameZero();
+  function visit(){
+    const ready=timeline.advanceTo(t,performance.now()+frameBudget);
+    display();
+    if(!ready)raf=requestAnimationFrame(visit);
   }
-  display();
+  visit();
 }
 function stop(){
   cancelAnimationFrame(raf);
+  timeline?.cancel();
   if(!running)return;
   running=false;
   $('play').innerHTML=icon('play')+'Play';
+  updateClock();
 }
 function loop(t){
   if(!running)return;
   const period=1000/Number($('speed').value);
-  if(t-last>=period){
-    last=t-((t-last)%period);
-    if(!forward()||!pop(current()))stop();
-    display();
+  if(timeline.pending||t-last>=period){
+    if(!timeline.pending)last=t-((t-last)%period);
+    if(timeline.advanceTo(current().tick+1,performance.now()+frameBudget))display();
   }
-  if(running)raf=requestAnimationFrame(loop);
+  raf=requestAnimationFrame(loop);
 }
 function play(){
   if(running)return stop();
-  if(!pop(current()))return tell('Draw on a plane or load an example to begin.');
+  stop(); // Cancel a pending seek before starting the clock.
   hover=null;running=true;last=performance.now();
   $('play').innerHTML=icon('pause')+'Pause';
+  display();
   raf=requestAnimationFrame(loop);
 }
-function step(){stop();forward();display()}
+function step(){seek(current().tick+1)}
 function rewind(){
   stop();frameZero();fit(true);display();tell('Back at your editable start.');
 }
@@ -114,19 +106,16 @@ function reset(){
 function changeRule(update,rewind=false){
   stop();const tick=current().tick;
   update();frameZero();
-  if(!rewind&&tick>0&&tick<=300&&tick*weight<=280000){
+  if(!rewind&&tick>0&&tick<=300&&tick*pop(current())<=280000){
     seek(tick);
-    tell('Replayed to tick '+current().tick+' from the same start.');
+    tell('Replaying to tick '+fmt(tick)+' from the same start.');
   }else if(tick>0)tell('Restarted from the same starting cells.');
-  active=Math.min(active,options.count-1);
-  if(options.count===1)overlay=false;
-  if(focus>=options.count)focus=-1;
   layout();if(rewind)fit(true);display();
 }
 function load(name){
   stop();pointer=null;
   const setup=P.setup(name);options=setup.opts;seeds=setup.boards;
-  undoStack=[];active=0;focus=-1;overlay=false;
+  undoStack=[];active=0;fields=1;
   frameZero();layout();fit(true);setTool('draw');display();
   $('examples').value='';
   tell('');
@@ -144,12 +133,13 @@ function undo(){
   stop();
   const old=undoStack.pop();seeds=old.seeds;
   if(old.signature===JSON.stringify(options)){
-    frames=[old.frame];cursor=0;weight=pop(old.frame);
+    timeline=new Timeline(old.frame,options);
   }else frameZero();
   tell('Edit undone');display()
 }
 function setTool(t){
   tool=t;document.body.dataset.toolActive=t;
+  $('drawLabel').textContent=({draw:'Draw on',erase:'Erase on',move:'Move',pan:'Layer'})[t];
   all('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
 }
 function fit(initial=false){
@@ -249,7 +239,7 @@ function render(canvas,layer,color,mixed){
 function paint(){
   const frame=current();
   $('magnification').textContent=Math.round(100*zoom)+'%';
-  if(overlay){
+  if(!$('mix').hidden){
     const mixed=new Map();let shared=0;
     frame.layers.forEach((l,i)=>{
       for(const p of l.living){
@@ -257,44 +247,63 @@ function paint(){
         mixed.set(p,mixed.has(p)?'#ffffff':colors[i]);
       }
     });
-    $('shared').textContent=fmt(shared)+(shared===1?' shared position':' shared positions');
+    $('shared').textContent=fmt(shared)+' shared';
+    $('mixHint').hidden=!!mixed.size;
+    $('mixHint').textContent=running||frame.tick?'No live cells':'Pick a color above and draw here';
     render(stack,{living:mixed.keys()},colors[active],mixed);
-  }else frame.layers.forEach((l,i)=>{
-    if(focus<0||focus===i)render(cards[i].canvas,l,colors[i]);
+  }
+  frame.layers.forEach((layer,i)=>{
+    if(!cards[i].el.hidden)render(cards[i].canvas,layer,colors[i]);
   });
 }
-function layout(){
-  const n=options.count,visible=focus>=0?1:n,isolated=n===1||options.mode==='isolated';
-  $('boards').hidden=overlay;$('mix').hidden=!overlay;
-  $('boards').dataset.n=visible;$('boards').style.setProperty('--num',visible);
-  $('overlay').disabled=n===1;$('overlay').setAttribute('aria-pressed',overlay);
-  all('[data-count]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.count)===n));
-  all('[data-mode]').forEach(b=>{
-    b.setAttribute('aria-pressed',b.dataset.mode===(n===1?'isolated':options.mode));
-    b.disabled=n===1&&b.dataset.mode!=='isolated';
-    if(b.dataset.mode==='feedback'){
-      b.title=n===3?'A → B → C → A. A change can return to where it started.'
-        :n===2?'A ↔ B. Each plane can influence the other.'
-        :'Select two or three planes to form a loop.';
-    }
+function selectLayer(i){
+  active=i;
+  tabs.forEach((button,j)=>{
+    button.setAttribute('aria-pressed',i===j);
+    cards[j].el.classList.toggle('selected',i===j);
   });
+}
+// The view never participates in the update rules. All layers keep their clocks.
+function layout(){
+  const isolated=options.mode==='isolated';
+  const mix=$('mix'),single=fields===1;
+  $('boards').dataset.n=fields;
+  all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.view)===fields));
+  all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===options.mode));
   $('effect').disabled=isolated;$('effect').value=options.effect;
   $('effectLabel').textContent=options.effect==='overlap'?'Overlap':'Birth transfer';
   $('bounds').value=String(options.size);$('boundsText').textContent=options.size?'13 × 13 wrap':'Unbounded grid';
-  $('legendText').textContent=overlay?'White marks shared positions':isolated?'Each plane runs independently':'White marks cells affected by another plane';
+  mix.hidden=!single;
+  mix.style.setProperty('--tint',colors[active]);
+  $('mixTitle').textContent=hues[active];
+  stack.setAttribute('aria-label','Shared canvas. Editing '+hues[active]+' layer.');
+  $('legendText').textContent=!mix.hidden?'White cells belong to multiple colors'
+    :isolated?'Each layer runs independently':'White marks cells affected by another layer';
   cards.forEach((c,i)=>{
-    c.el.hidden=i>=n||(focus!==-1&&focus!==i);
+    c.el.hidden=single;
+    // Keep one clock and pattern menu per color across all layouts.
+    const host=single&&i===active?mix:c.el;
+    const bar=host.querySelector('.bar'),meta=host.querySelector('.meta');
+    if(c.clock.parentElement.parentElement!==bar){
+      bar.append(c.clock.parentElement);
+      meta.append(c.pattern.parentElement);
+    }
     c.clock.value=options.periods[i];c.clock.previousElementSibling.previousElementSibling.textContent=c.clock.selectedOptions[0].text;
-    c.expand.hidden=n===1;c.expand.innerHTML=icon(focus===i?'shrink':'expand');
-    c.expand.title=focus===i?'Show all planes':'Enlarge plane '+names[i];
-    c.expand.setAttribute('aria-label',c.expand.title);
-    const from=E.source(i,options);
-    c.el.style.setProperty('--from',colors[from]||'#999');
-    tabs[i].hidden=i>=n;
-    tabs[i].setAttribute('aria-pressed',active===i)
+    c.el.style.setProperty('--from',colors[E.source(i,options)]||'#999');
   });
+  selectLayer(active);
 }
 function slider(el){el.style.setProperty('--fill',100*(el.value-el.min)/Math.max(1,el.max-el.min)+'%')}
+function updateClock(){
+  const tick=$('tick'),end=$('end');
+  tick.min=timeline.firstTick;
+  tick.max=Math.max(60,Math.ceil(timeline.lastTick/60)*60);
+  tick.value=current().tick;slider(tick);
+  $('now').textContent=fmt(current().tick);
+  end.textContent=running?'∞':fmt(+tick.max);
+  end.title=running?'Continuous playback. Pause to stop the clock.':'End of the current timeline window';
+  end.classList.toggle('running',running);
+}
 function display(){
   const f=current();
   f.layers.forEach((l,i)=>{
@@ -302,14 +311,13 @@ function display(){
     c.pop.textContent=fmt(l.living.size)+' live';
     c.delta.innerHTML=from<0?'Independent':fmt(l.changed.size)+' <span class="affected">changed </span>from <b>'+names[from]+'</b>';
     c.delta.title=from<0?'No incoming link':'Cell outcomes changed this tick by plane '+names[from];
-    c.hint.hidden=l.living.size>0||running||l.changed.size;
-    c.hint.textContent=f.tick?'No live cells':'Draw a starting pattern';
-    tabs[i].querySelector('span').textContent=fmt(l.living.size);
+    c.hint.hidden=l.living.size>0||l.changed.size||l.queued.size;
+    c.hint.textContent=running||f.tick?'No live cells':'Draw in '+hues[i].toLowerCase();
+    c.total.textContent=fmt(l.living.size);
+    c.total.title=hues[i]+' · '+c.pop.textContent;
     c.clock.title=fmt(l.turns)+' updates so far';
   });
-  const tick=$('tick');
-  tick.min=frames[0].tick;tick.max=Math.max(60,Math.ceil(frames.at(-1).tick/60)*60);
-  tick.value=f.tick;slider(tick);$('now').textContent=fmt(f.tick);$('end').textContent=fmt(+tick.max);
+  updateClock();
   $('rewind').disabled=f.tick===0;
   $('undo').disabled=!undoStack.length;$('clear').disabled=!pop(f);
   paint();
@@ -339,6 +347,7 @@ function wire(canvas,index){
     canvas.setPointerCapture(e.pointerId);
     pointer={id:e.pointerId,start:pos(e),mode,origin:center,cell,i,ink:false};
     if(mode==='pan'){hover=null;return}
+    if(i!==active)selectLayer(i);
     remember();hover=cell;
     if(mode==='move')pointer.before=seeds[i];
     else{
@@ -371,6 +380,7 @@ function wire(canvas,index){
   canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId){pointer=null;hover=null;paint()}};
   canvas.onkeydown=e=>{
     if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
+    if(plane()!==active)selectLayer(plane());
     e.preventDefault();stop();
     const p=hover?hover.slice():center.map(Math.round);
     if(e.key==='ArrowUp')p[1]--;
@@ -391,8 +401,8 @@ names.forEach((name,i)=>{
   const el=$('plane').content.firstElementChild.cloneNode(true);
   el.style.setProperty('--tint',colors[i]);
   const get=q=>el.querySelector(q);
-  get('.name').textContent='Plane '+name;
-  const clock=get('.clock select'),pattern=get('.pattern select'),canvas=get('canvas'),expand=get('.expand');
+  get('.name').textContent=hues[i]+' · '+name;
+  const clock=get('.clock select'),pattern=get('.pattern select'),canvas=get('canvas');
   clock.setAttribute('aria-label','Plane '+name+' clock');
   selection(clock,[1,2,3,4,5,6,8,10].map(n=>[n,n===1?'Every tick':'Every '+n+' ticks']));
   clock.onchange=()=>changeRule(()=>options.periods[i]=+clock.value);
@@ -400,44 +410,51 @@ names.forEach((name,i)=>{
   selection(pattern,['Pattern','Bloom','Vortex','Lattice','Glider','Pulsar','Block','Blinker','Random','Empty'].map(n=>[n,n]));
   pattern.options[0].disabled=true;
   pattern.onchange=()=>{
+    selectLayer(i);
     remember();
     seeds[i]=E.translate(P.seed(pattern.value),0,0,options.size);
     pattern.selectedIndex=0;frameZero();fit(true);display()
   };
-  expand.onclick=()=>{
-    focus=focus===i?-1:i;
-    layout();paint();
-    if(window.innerWidth<=760)el.scrollIntoView({block:'nearest'})
-  };
   canvas.setAttribute('aria-label','Editable plane '+name+'. Arrow keys select a cell. X toggles it.');
   wire(canvas,i);
-  cards.push({el,clock,canvas,expand,pop:get('.pop'),delta:get('.delta'),hint:get('.hint')});
+  const total=document.createElement('span');
+  total.style.setProperty('--tint',colors[i]);$('totals').append(total);
+  cards.push({el,clock,pattern,canvas,total,pop:get('.pop'),delta:get('.delta'),hint:get('.hint')});
   $('boards').append(el);
   const tab=document.createElement('button');
-  tab.style.setProperty('--tint',colors[i]);tab.innerHTML='Plane '+name+' <span></span>';
-  tab.title='Edit plane '+name;tab.setAttribute('aria-label',tab.title);
-  tab.onclick=()=>{active=i;layout();paint()};tabs.push(tab);$('tabs').append(tab)
+  tab.style.setProperty('--tint',colors[i]);
+  tab.innerHTML='<span class="swatch">'+name+'</span>';
+  tab.title=hues[i]+' layer ('+name+')';tab.setAttribute('aria-label',tab.title);
+  tab.onclick=()=>{
+    if(pointer)return;
+    active=i;hover=null;
+    if(tool==='pan')setTool('draw');
+    layout();paint();
+    const target=fields===1?stack:canvas;
+    target.focus({preventScroll:true});
+    if(fields===3)target.scrollIntoView({block:'nearest'});
+  };
+  tabs.push(tab);$('tabs').append(tab)
 });
-$('tabs').insertAdjacentHTML('beforeend','<span>Choose a plane to edit</span>');
 wire(stack,-1);
 all('i[data-icon]').forEach(el=>{
   const name=el.dataset.icon;el.outerHTML=name==='down'?icon(name).replace('<svg ','<svg class="down" '):icon(name)
 });
-all('[data-count]').forEach(b=>b.onclick=()=>{
-  if(+b.dataset.count===options.count)return;
-  changeRule(()=>{options.count=+b.dataset.count;focus=-1},true)
+all('[data-view]').forEach(b=>b.onclick=()=>{
+  if(pointer)return;
+  fields=Number(b.dataset.view);hover=null;
+  layout();paint();
 });
 all('[data-mode]').forEach(b=>b.onclick=()=>{
-  if(options.count>1&&options.mode!==b.dataset.mode)changeRule(()=>options.mode=b.dataset.mode);
+  if(options.mode!==b.dataset.mode)changeRule(()=>options.mode=b.dataset.mode);
 });
 all('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('effect').onchange=e=>changeRule(()=>options.effect=e.target.value);
 $('examples').onchange=e=>load(e.target.value);
 $('bounds').onchange=e=>changeRule(()=>options.size=+e.target.value,true);
-$('overlay').onclick=()=>{overlay=!overlay;focus=-1;hover=null;layout();paint()};
 $('undo').onclick=undo;
 $('clear').onclick=()=>{
-  remember();seeds=seeds.map((s,i)=>i<options.count?new Set():s);setTool('draw');
+  remember();seeds=seeds.map(()=>new Set());setTool('draw');
   frameZero();fit(true);display();
 };
 $('out').onclick=()=>zoomBy(.8);$('in').onclick=()=>zoomBy(1.25);
