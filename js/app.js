@@ -26,6 +26,7 @@ Object.assign(icons,{
   down:'<path d="m6 9 6 6 6-6"/>',
   move:'<path d="M12 3v18M3 12h18M8.5 6.5 12 3l3.5 3.5m-7 11L12 21l3.5-3.5m-9-9L3 12l3.5 3.5m11-7L21 12l-3.5 3.5"/>',
   pan:icons.hand,
+  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m3 17 5-5 3 3 5-6 5 6"/>',
   examples:'<rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/>',
   split:'<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/>',
   chain:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v4a5 5 0 0 0 5 5h4"/>',
@@ -501,7 +502,21 @@ function illustrate(t){
 $('demoTime').oninput=e=>illustrate(+e.target.value);
 $('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
 const welcome=$('welcome'),about=$('about'),guide=$('guide'),rules=$('rules');
-const dialogs=[welcome,guide,about,rules];
+const dialogs=[welcome,guide,about,rules,$('importer')];
+window.LifeImages.mount({
+  colors,hues,slider,pause:stop,
+  canOpen:()=>!pointer&&!dialogs.some(d=>d.open),
+  settings:()=>({active,limit:options.size||128}),
+  place(layers){
+    const [cx,cy]=options.size?[0,0]:center.map(Math.round);
+    remember();
+    layers.forEach((cells,i)=>{
+      for(const [x,y] of cells)seeds[i].add(E.key(cx+x,cy+y,options.size));
+    });
+    setTool('draw');frameZero();fit(true);display();
+    tell('Image added. Press Play to see it change.');
+  }
+});
 
 // This independent neighborhood always uses classic Life, regardless of the editor settings.
 function setupRules(){

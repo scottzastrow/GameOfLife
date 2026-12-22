@@ -203,3 +203,26 @@ test('the introduction traces one tick of contact without changing the isolated 
     alone=E.advance(alone,isolated);
   }
 });
+
+const I=require('../js/image-import.js');
+test('image detail preserves aspect ratio and fits the wrapping grid',()=>{
+  assert.deepEqual(I.dimensions(23,16,23),[23,16]);
+  assert.deepEqual(I.dimensions(1024,512,128),[128,64]);
+  assert.deepEqual(I.dimensions(1,1000,13),[1,13]);
+  assert.deepEqual(I.dimensions(1000,1,13),[13,1]);
+});
+test('pixel art maps the three swatches to distinct layers and ignores transparency',()=>{
+  const pixels={width:2,height:2,data:[91,239,198,255,181,154,255,255,255,181,104,255,0,0,0,0]};
+  assert.equal(I.suggestFilter(pixels),'all');
+  assert.deepEqual(I.convert(pixels,'all',128),[[[-1,-1]],[[0,-1]],[[-1,0]]]);
+  assert.deepEqual(I.convert(pixels,'all',128,2),[[],[],[[-1,-1],[0,-1],[-1,0]]]);
+});
+test('white and black backgrounds can both be filtered from an image',()=>{
+  const line=(a,b)=>({width:3,height:1,data:[a,a,a,255,b,b,b,255,a,a,a,255]});
+  const dark=line(255,0),light=line(0,255);
+  assert.equal(I.suggestFilter(dark),'dark');
+  assert.equal(I.suggestFilter(light),'light');
+  assert.deepEqual(I.convert(dark,'dark',128),[[],[[0,0]],[]]);
+  assert.deepEqual(I.convert(light,'light',128),[[[0,0]],[],[]]);
+  assert.deepEqual(I.convert(line(255,255),'dark',100),[[],[],[]]);
+});

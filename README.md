@@ -28,6 +28,15 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Choose **About** for the credits and interactive demonstration.
 
+## Turn pixel art into live cells
+
+1. Choose **Import image**. Try the sample butterfly, choose a file, or drop an image on the drawing area. The image is processed locally in your browser.
+2. Select **Three colors** to distribute the pixels among the layers. To put the whole design on one layer, first pick its swatch under **Draw on**, then choose that color in the import window.
+3. Adjust **Grid size** to change the detail. The longer side can be up to 128 cells, or 13 in the wrapping grid. Use **Keep** to filter out light or dark backgrounds. Transparent pixels are skipped.
+4. Choose **Add to canvas** to add the cells at the center of the current view. This makes the edited state your new starting pattern. **Undo** restores the previous drawing. Press **Play** to start evolving the picture, then toggle between **1** and **3** while it runs.
+
+The importer accepts PNG, JPEG, WebP, GIF and BMP files supported by the browser. Animated files provide a single starting frame. Green-dominant pixels become mint, blue-dominant pixels become violet, and red-dominant pixels become orange. For neutral colors, shadows go to violet, midtones to orange and highlights to mint. A limited palette can leave one or two layers empty.
+
 ## Starting over
 
 - **Reset** or **R** stops playback, clears all patterns and edits, and restores the shared canvas, three empty layers, default clocks, links and speed at tick zero.
@@ -90,6 +99,7 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/life.js` | Sparse grids, independent clocks and connection rules |
 | `js/timeline.js` | Continuous playback, incremental updates and rolling history |
 | `js/patterns.js` | Presets and repeatable examples |
+| `js/image-import.js` | Local image sampling, color separation and preview |
 | `js/app.js` | Color layers, canvas views, editing and playback |
 | `tests/engine.test.cjs` | Engine regression tests |
 

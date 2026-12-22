@@ -14,11 +14,12 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
   <script defer src="js/life.js?v=4"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=3"></script>
-  <script defer src="js/app.js?v=7"></script>
+  <script defer src="js/image-import.js?v=1"></script>
+  <script defer src="js/app.js?v=8"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -27,6 +28,7 @@
     <h1>Life Planes</h1><span class="sub">Conway’s Game of Life</span>
   </div>
   <nav>
+    <button id="importButton" aria-haspopup="dialog" aria-controls="importer" aria-label="Import image" title="Turn an image into living cells"><i data-icon="image"></i><span>Import image</span></button>
     <label class="picker examples"><i data-icon="examples"></i><span>Examples</span><i data-icon="down"></i>
       <select id="examples" aria-label="Load example">
         <option value="" disabled selected>Load example</option>
@@ -125,6 +127,50 @@
     </label>
   </footer>
 </main>
+<dialog id="importer" aria-labelledby="imageTitle">
+  <div class="modalbar">
+    <h2 id="imageTitle">Import image</h2>
+    <button class="flat" aria-label="Close image import" id="closeImport"><i data-icon="close"></i></button>
+  </div>
+  <div class="importBody">
+    <div class="fileRow">
+      <button id="chooseImage" autofocus><i data-icon="image"></i>Choose image</button>
+      <input id="imageFile" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+      <p>Or drop an image here. It stays in your browser.</p>
+    </div>
+    <div class="imageStage">
+      <canvas id="imagePreview" role="img" aria-label="Live cell preview"></canvas>
+      <span id="imageError" role="alert" hidden></span>
+    </div>
+    <div class="imageCaption"><span id="imageName"></span><output id="imageCount"></output></div>
+    <div class="imageRow">
+      <span id="imageTarget">Layers</span>
+      <div class="group" role="group" aria-labelledby="imageTarget">
+        <button id="allColors" aria-pressed="true">Three colors</button>
+        <button id="oneColor" aria-pressed="false">Mint only</button>
+      </div>
+    </div>
+    <div class="imageRow">
+      <label for="imageSize">Grid size</label>
+      <input id="imageSize" type="range" min="1" max="128" value="64">
+      <output for="imageSize" id="dimensions"></output>
+    </div>
+    <div class="imageRow">
+      <label for="pixelFilter">Keep</label>
+      <select id="pixelFilter">
+        <option value="all">All visible pixels</option>
+        <option value="dark">Darker pixels</option>
+        <option value="light">Lighter pixels</option>
+      </select>
+    </div>
+    <div class="imageRow" id="cutoffRow" hidden>
+      <label for="cutoff">Brightness</label>
+      <input type="range" id="cutoff" min="0" max="255" value="128">
+      <output for="cutoff" id="cutoffValue"></output>
+    </div>
+    <div class="importActions"><p>Adds cells to your drawing. Undo removes the import.</p><button id="placeImage">Add to canvas</button></div>
+  </div>
+</dialog>
 <dialog id="welcome" aria-labelledby="welcomeText" aria-describedby="welcomeHint">
   <svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true"><use href="#planesMark"/></svg>
   <p id="welcomeText"><strong>Three independent planes</strong> use the simple mathematics of John Conway’s <i>Game of Life</i> to show how a change in one can affect them all.</p>
@@ -178,6 +224,7 @@
     <p><b>Birth transfer</b> delivers new local births to the same coordinates after the receiving plane’s next update. A waiting plane collects births until its turn. An arrival cannot immediately pass itself on. Choose <b>Original</b> for the earlier 13 × 13 experiment.</p>
     <p>In View 3, white dots mark live cells changed by another plane on this tick. Hollow marks show cells that would have lived without that influence. The counts compare this update with a local update from the same state.</p>
     <h3>Edit, compare and replay</h3>
+    <p><b>Import image</b> turns a picture into living cells. Choose a file, drop one on the grid or try the butterfly. Use <b>Three colors</b> to sort pixels by color or choose one layer. Adjust <b>Grid size</b> and <b>Keep</b> to simplify the picture. Transparent pixels stay empty. Press <b>Add to canvas</b>, then <b>Play</b>.</p>
     <p><b>View 1</b> shows all three layers on one canvas. White cells belong to more than one color. <b>View 3</b> gives each color its own grid. All three layers follow the same clocks and interaction rules in both views. You can switch while the clock runs.</p>
     <p>Pick a swatch under <b>Draw on</b> to edit just that color. The clock and <b>Pattern</b> menu follow the selected layer. <b>Erase</b> removes only that color, even in a white cell. <b>Move plane</b> shifts one pattern. <b>Pan</b> shifts all views together.</p>
     <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Rewind</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
