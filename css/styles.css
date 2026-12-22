@@ -211,7 +211,8 @@ dialog .modalbar{z-index:2}
 #welcomeText i{white-space:nowrap}
 #welcomeHint{margin:16px auto 0;font-size:.97rem;line-height:1.5;max-width:37ch;text-wrap:balance;color:#c5cee0}
 #welcomeHint b{color:var(--text)}
-#begin{margin-top:20px;min-width:124px}
+.welcomeActions{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.welcomeActions button{width:124px;height:42px;padding-inline:6px}
 .welcomeOption{display:flex;width:fit-content;min-height:36px;align-items:center;gap:9px;cursor:pointer;color:#c5cee0;font-size:.92rem}
 .welcomeOption:hover{color:var(--text)}
 .welcomeOption input{width:17px;height:17px;accent-color:var(--a);margin:0;cursor:pointer;flex:none}
@@ -247,6 +248,42 @@ dialog .modalbar{z-index:2}
 .byConway p{font-size:.87rem;max-width:265px}
 #begin,#explore{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
 #begin:hover,#explore:hover{background:#98ffe4}
+.rulesLink{display:inline;height:auto;border:0;padding:0;background:none;color:var(--a);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.rulesLink:hover{background:none;color:#adffed}
+#rules{width:min(94vw,584px);max-height:94dvh;overscroll-behavior:contain;box-shadow:0 26px 90px #000a}
+#rules::backdrop{background:#060910dc;backdrop-filter:blur(5px)}
+#rules .modalbar{padding:10px 14px 10px 23px;gap:6px}
+#rulesTitle{font-size:clamp(1.04rem,4.6vw,1.28rem);white-space:normal;line-height:1.2}
+#closeRules{padding:0 9px;flex:none}
+.rulesBody{padding:16px 23px 20px;font-size:.95rem;line-height:1.45;color:#c6d0e1}
+.rulesBody h3,.rulesBody b{color:var(--text)}
+.rulesBody h3{font-size:1rem;margin:16px 0 6px;line-height:1.3}
+.ruleDemo{margin-top:15px;padding:14px 10px;background:#0d121c;border:1px solid #303a4c;border-radius:13px;text-align:center;font-size:.9rem;text-wrap:balance}
+.ruleDemo h3{margin:0 0 3px}
+.rulePair{display:flex;align-items:center;justify-content:center;gap:clamp(7px,4vw,32px);margin:11px 0;font-size:.82rem;font-weight:600;color:var(--mute)}
+.rulePair svg{margin-top:24px;color:var(--a)}
+.ruleGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;width:clamp(94px,29vw,117px);aspect-ratio:1;margin:6px auto 0}
+.ruleGrid>*{height:auto;border:1px solid #334052;padding:0;background:#212c3e;border-radius:5px}
+.ruleGrid [aria-pressed=true],.ruleGrid .living{background:var(--a);border-color:#83f7d9}
+.ruleGrid>:nth-child(5){outline:2px solid var(--c);outline-offset:1px}
+.ruleGrid button:hover{border-color:white;filter:brightness(1.18)}
+.ruleGrid button:focus-visible{box-shadow:inset 0 0 0 2px #101621,inset 0 0 0 4px white}
+#ruleResult{color:var(--a);font-weight:600}
+.ruleExamples{display:grid;gap:5px}
+.ruleExamples button{display:grid;grid-template-columns:9em 1fr;justify-items:start;white-space:normal;text-align:left;line-height:1.35;font-size:.89rem;font-weight:400;color:#cbd5e6;padding:8px 12px;height:auto;min-height:39px}
+.ruleExamples [aria-pressed=true]{background:#193433;border-color:#367669}
+.ruleExamples [aria-pressed=true] b{color:var(--a)}
+#backFromRules{display:flex;margin:17px auto 0;min-width:118px;color:var(--text)}
+@media(max-width:510px){
+  #rules .modalbar{padding:9px 8px 9px 15px}
+  .rulesBody{padding:13px 14px 16px;font-size:.92rem}
+  .ruleExamples button{grid-template-columns:1fr;gap:2px;padding:8px 11px}
+  .rulePair{font-size:.765rem;gap:7px}
+  .rulePair svg{width:19px}
+  .ruleGrid{gap:4px}
+  .ruleDemo{padding-inline:6px}
+  .rulesBody h3{font-size:.95rem}
+}
 @media(max-height:790px){
   #about .modalbar{padding-block:6px}
   .intro{padding-block:14px 17px}

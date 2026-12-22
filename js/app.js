@@ -483,8 +483,63 @@ function illustrate(t){
 }
 $('demoTime').oninput=e=>illustrate(+e.target.value);
 $('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
-const welcome=$('welcome'),about=$('about'),guide=$('guide');
-const dialogs=[welcome,guide,about];
+const welcome=$('welcome'),about=$('about'),guide=$('guide'),rules=$('rules');
+const dialogs=[welcome,guide,about,rules];
+
+// This independent neighborhood always uses classic Life, regardless of the editor settings.
+function setupRules(){
+  const examples=all('.ruleExamples button');
+  const positions=['Top left','Top middle','Top right','Middle left','Center','Middle right','Bottom left','Bottom middle','Bottom right'];
+  const living=new Set();
+  const cells=positions.map((name,i)=>{
+    const key=E.key(i%3-1,Math.floor(i/3)-1);
+    const now=document.createElement('button'),next=document.createElement('span');
+    now.setAttribute('aria-label',name+' cell');
+    now.onclick=()=>{
+      if(living.has(key))living.delete(key);
+      else living.add(key);
+      update();
+    };
+    $('ruleNow').append(now);
+    $('ruleNext').append(next);
+    return {key,now,next};
+  });
+  function update(){
+    const future=E.evolve(living).living;
+    cells.forEach(({key,now,next})=>{
+      now.setAttribute('aria-pressed',living.has(key));
+      next.classList.toggle('living',future.has(key));
+    });
+    const center=cells[4].key,alive=living.has(center),survives=future.has(center);
+    const count=living.size-Number(alive);
+    const outcome=alive
+      ?(survives?'The center survives.':'The center dies.')
+      :(survives?'The center comes to life.':'The center stays empty.');
+    $('ruleResult').textContent=count+' live neighbor'+(count===1?'':'s')+'. '+outcome;
+    const pattern=cells.map(({key},i)=>living.has(key)?i:'').join('');
+    examples.forEach(b=>b.setAttribute('aria-pressed',pattern===b.dataset.cells));
+  }
+  function example(button){
+    living.clear();
+    for(const i of button.dataset.cells)living.add(cells[i].key);
+    update();
+  }
+  examples.forEach(b=>b.onclick=()=>{
+    example(b);
+    const demo=rules.querySelector('.ruleDemo');
+    if(demo.getBoundingClientRect().top<rules.querySelector('.modalbar').getBoundingClientRect().bottom){
+      rules.scrollTop=demo.offsetTop-rules.querySelector('.modalbar').offsetHeight-8;
+    }
+  });
+  // The calling dialog stays open underneath, preserving its state and focus on return.
+  all('[aria-controls="rules"]').forEach(b=>b.onclick=()=>{
+    example(examples[0]);
+    rules.showModal();
+    rules.scrollTop=0;
+  });
+  $('closeRules').onclick=$('backFromRules').onclick=()=>rules.close();
+}
+setupRules();
 const welcomeKey='life-planes.skipWelcome';
 const skipWelcome=$('skipWelcome'),showWelcome=$('showWelcome');
 function syncWelcome(skip){
@@ -513,7 +568,7 @@ window.addEventListener('storage',e=>{
 $('begin').onclick=()=>welcome.close();
 function showAbout(){
   if(about.open)return;
-  stop();welcome.close();guide.close();
+  stop();rules.close();welcome.close();guide.close();
   illustrate(0);about.showModal();about.scrollTop=0;
 }
 $('aboutButton').onclick=showAbout;

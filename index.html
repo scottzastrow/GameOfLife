@@ -14,10 +14,10 @@
   <meta name="description" content="Run one, two or three interacting planes of Conway’s Game of Life. Change their clocks, draw patterns and explore how a change can travel around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
   <script defer src="js/life.js?v=3"></script>
   <script defer src="js/patterns.js?v=3"></script>
-  <script defer src="js/app.js?v=5"></script>
+  <script defer src="js/app.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -122,7 +122,10 @@
   <svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true"><use href="#planesMark"/></svg>
   <p id="welcomeText"><strong>Three independent planes</strong> use the simple mathematics of John Conway’s <i>Game of Life</i> to show how a change in one can affect them all.</p>
   <p id="welcomeHint">For all three planes to interact in <b>Overlap</b> mode, draw or choose a starting pattern on each plane.</p>
-  <button id="begin" autofocus>Begin</button>
+  <div class="welcomeActions">
+    <button id="begin" autofocus>Begin</button>
+    <button aria-controls="rules" aria-haspopup="dialog">Learn more</button>
+  </div>
   <label class="welcomeOption"><input id="skipWelcome" type="checkbox" autocomplete="off">Don’t show again</label>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle" aria-describedby="aboutQuestion">
@@ -148,7 +151,7 @@
       </div>
       <p id="demoNote" aria-live="polite"></p>
     </section>
-    <div class="byConway"><p><b>John Horton Conway</b> created the original <i>Game of Life</i>.</p>
+    <div class="byConway"><p><b>John Horton Conway</b> created the original <i>Game of Life</i>. <button class="rulesLink" aria-controls="rules" aria-haspopup="dialog">Learn more</button></p>
       <button id="explore">Explore the planes</button>
     </div>
   </div>
@@ -161,7 +164,7 @@
     <p>Draw three cells in a row across the center of each plane, or choose <b>Blinker</b> from each plane’s <b>Pattern</b> menu. Press <b>Step</b> three times. With the starting settings, A, B and C have 4, 3 and 5 live cells.</p>
     <p>Press <b>Rewind</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
-    <p>Each plane uses Conway’s rules. An empty cell is born with three live neighbors. A live cell survives with two or three. Each plane has its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
+    <p>Each plane follows <button class="rulesLink" aria-controls="rules" aria-haspopup="dialog">Conway’s rules</button> on its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
     <p><b>Isolated</b> keeps the planes independent. <b>One-way</b> lets A influence B and B influence C. <b>Loop</b> connects C back to A, completing the path A → B → C → A. With two planes, Loop lets A and B influence each other. A single plane always runs classic Life.</p>
     <h3>Two ways to interact</h3>
     <p><b>Overlap</b> counts the source plane’s cell at the same coordinates as a ninth neighbor. Each plane reads the previous tick. A single signal can tip a birth, preserve a cell or cause overcrowding. It cannot create life on an empty plane.</p>
@@ -174,6 +177,35 @@
     <p>Drag the timeline to revisit ticks. Play continues beyond 60. Recent history is kept in memory. The unbounded grid evolves offscreen. Use <b>Fit</b> to find distant cells. The wrap option folds coordinates into a repeating 13 × 13 grid.</p>
     <h3>Shortcuts</h3>
     <p>Space plays or pauses. N steps, R resets, F fits. D, E, M and H choose the editing tools. Focus a grid, use the arrow keys to move and press X to toggle a cell. Ctrl or ⌘ Z undoes an edit.</p>
+  </div>
+</dialog>
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="modalbar">
+    <h2 id="rulesTitle">Conway’s Game of Life</h2>
+    <button class="flat" aria-label="Close rules" id="closeRules" autofocus><i data-icon="close"></i></button>
+  </div>
+  <div class="rulesBody">
+    <p>In John Horton Conway’s original game, you choose which cells start alive on an endless square grid. Each cell counts its <b>eight neighbors</b>, including diagonals. All cells update together using the previous generation.</p>
+    <section class="ruleDemo" aria-labelledby="tryCells">
+      <h3 id="tryCells">What happens to the outlined cell?</h3>
+      <p>Tap any square on the left. Green cells are alive.</p>
+      <div class="rulePair">
+        <div>Now<div class="ruleGrid" id="ruleNow" role="group" aria-label="Edit the current generation"></div></div>
+        <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><path d="M3 12h23m-8-8 8 8-8 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"/></svg>
+        <div>Next generation<div class="ruleGrid" id="ruleNext" aria-hidden="true"></div></div>
+      </div>
+      <p id="ruleResult" aria-live="polite" aria-atomic="true"></p>
+    </section>
+    <h3>Choose a rule to see an example</h3>
+    <div class="ruleExamples">
+      <button data-cells="013"><b>Birth</b><span>An empty cell comes to life with exactly 3 live neighbors. Otherwise it stays empty.</span></button>
+      <button data-cells="345"><b>Survival</b><span>A live cell survives with 2 or 3 live neighbors.</span></button>
+      <button data-cells="34"><b>Underpopulation</b><span>A live cell dies with 0 or 1 live neighbor.</span></button>
+      <button data-cells="13457"><b>Overpopulation</b><span>A live cell dies with 4 or more live neighbors.</span></button>
+    </div>
+    <h3>How Life Planes extends the rules</h3>
+    <p>Choose <b>1 plane</b> to try classic Life. With linked planes, <b>Overlap</b> can add a ninth neighbor. A cell with two live neighbors can gain a third from the same spot on another plane. <b>Birth transfer</b> sends new cells between planes instead.</p>
+    <button id="backFromRules">Back</button>
   </div>
 </dialog>
 </body>

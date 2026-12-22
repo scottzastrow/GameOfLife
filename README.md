@@ -8,6 +8,8 @@
 
 Three independent planes use the simple mathematics of John Conway’s Game of Life to show how a change in one can affect them all.
 
+Choose **Learn more** on the welcome screen to try Conway’s rules. Change any of the nine cells on the left to see the next generation on the right. The orange outline marks the cell whose neighbors you’re counting. Select **Birth**, **Survival**, **Underpopulation** or **Overpopulation** for an example. You can also open the lesson from **About** or **How it works**. It leaves the main simulation untouched.
+
 Choose **Begin** to draw on three empty planes, paused at tick zero. Each plane has its own clock. Loop and Overlap start enabled. For all three planes to interact in Overlap mode, draw or choose a starting pattern on each plane. An empty plane stays empty in this mode. You can also run one or two planes, or select **Birth transfer** to let new births populate an empty plane.
 
 ## Layered, interconnected realities
