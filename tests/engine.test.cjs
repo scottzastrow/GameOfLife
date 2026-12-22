@@ -506,3 +506,55 @@ test('tab renames keep blank input unchanged and disambiguate collisions',()=>{
   assert.equal(a.name,'Flower (2)');assert.equal(b.name,'Flower');
   assert.equal(docs.create('Flower').name,'Flower (3)');
 });
+
+test('midpoint timing reaches a recognizable butterfly at equal weight, with no moved cells',()=>{
+  const [flower,butterfly]=art.sprites,path=M.plan(flower,butterfly);
+  const mid=M.sample(path,.5,-1,null,'midpoint');
+  const even=M.sample(path,.5,-1,null,'linear');
+  assert.deepEqual([mid.firstTick,mid.lastTick,mid.firstWeight,mid.lastWeight],[50,1,.5,.5]);
+  assert.deepEqual(mid.left,even.left);
+  const overlap=view=>view.right.reduce((n,layer,k)=>n+[...layer].filter(p=>path.right[0][k].has(p)).length,0);
+  assert.ok(overlap(mid)>=.88*165);
+  assert.ok(overlap(even)<.23*165);
+  assert.deepEqual(mid.boards.map(b=>b.size),[96,103,100]);
+  assert.deepEqual(mid.right,E.advance(E.initial(boardOf(butterfly),setup('blank').opts),setup('blank').opts).layers.map(l=>l.living));
+  assert.deepEqual(M.sample(path,.5),even);
+});
+test('the incoming clock reaches the first tick by halfway in both directions at all lengths',()=>{
+  for(const ticks of [12,24,50,100])for(const linked of [true,false]){
+    const [a,b]=art.sprites,path=M.plan(a,b,128,{ticks,linked});
+    for(const direction of [1,-1]){
+      const incoming=direction===1?path.right:path.left;
+      const at=t=>M.sample(path,direction===1?t:1-t,-1,null,'midpoint',direction);
+      let prev=ticks;
+      for(const time of [0,.05,.15,.25,.45,.49,.5,.55,.75,.9,.999,1]){
+        const f=at(time),tick=direction===1?f.lastTick:f.firstTick;
+        assert.ok(tick<=prev);prev=tick;
+        assert.equal(f.parts.reduce((sum,p)=>sum+p.weight,0).toFixed(8),'1.00000000');
+        assert.ok(f.parts.every(p=>p.weight>=0));
+        if(time===.5)assert.equal(tick,1);
+        if(time>.5&&time<1){
+          assert.equal(f.settling,true);
+          assert.equal(f.parts.at(-1).layers,incoming[0]);
+          assert.equal(f.parts[direction===1?1:0].layers,incoming[1]);
+        }
+      }
+      assert.deepEqual(at(0).boards,boardOf(direction===1?a:b));
+      assert.deepEqual(at(1).boards,boardOf(direction===1?b:a));
+    }
+  }
+});
+test('late changes blend only recorded sites and preserve unselected layers',()=>{
+  const [a,b,c]=art.sprites,path=M.plan(a,b),original=boardOf(c);
+  const f=M.sample(path,.75,-1,null,'midpoint');
+  assert.deepEqual(f.parts.map(p=>p.weight),[.25,.375,.375]);
+  for(const k of [0,1,2]){
+    for(const [site,alpha] of f.alphas[k]){
+      const expected=.25*path.left[75][k].has(site)+.375*path.right[1][k].has(site)+.375*path.right[0][k].has(site);
+      assert.ok(expected>0);assert.equal(alpha,expected);
+    }
+    const single=M.sample(path,.75,k,original,'midpoint');
+    single.boards.forEach((board,i)=>assert.deepEqual(board,i===k?f.boards[i]:original[i]));
+  }
+  assert.deepEqual(M.composite(f),M.composite(M.sample(M.plan(b,a),.25,-1,null,'midpoint',-1)));
+});

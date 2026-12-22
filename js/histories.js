@@ -75,25 +75,47 @@ function plan(...args){
   return r.value;
 }
 
-// Each layer stays on the integer grid. An occupied site contributes its
-// timeline weight. The same color at the same site in both frames stays lit.
-function sample(path,t,scope=-1,base=null){
+// On the incoming side, run the reverse recording down to its first
+// generation by halfway. Ease into that generation, then dissolve just
+// the differences between tick one and the original over the remaining time.
+function arrival(ticks,elapsed){
+  const remaining=Math.max(0,1-2*elapsed);
+  return 1+Math.round((ticks-1)*remaining**1.5);
+}
+function sample(path,t,scope=-1,base=null,timing='linear',direction=1){
   const b=Math.max(0,Math.min(1000,Math.round(t*1000))),a=1000-b;
-  // Round the earlier time, then use its complement. Ties retrace exactly.
   const early=Math.round(Math.min(a,b)*path.ticks/1000);
-  const j=b<=a?early:path.ticks-early,i=path.ticks-j;
-  // Both histories evolve in full. For a single-color edit, both sides
+  let j=b<=a?early:path.ticks-early,i=path.ticks-j;
+  const backward=direction<0,progress=(backward?a:b)/1000;
+  const midpoint=timing==='midpoint';
+  if(midpoint){
+    const tick=progress===1?0:arrival(path.ticks,progress);
+    if(backward)j=tick;
+    else i=tick;
+  }
+  // Both histories evolve in full. For a single-color edit, all frames
   // display the same unmodified canvas on the two unselected channels.
   const project=frame=>scope<0?frame:frame.map((board,k)=>k===scope?board:base[k]);
   const left=project(path.left[j]),right=project(path.right[i]);
-  const alphas=left.map((cells,k)=>{
+  const parts=[{layers:left,weight:a/1000},{layers:right,weight:b/1000}];
+  const settling=midpoint&&progress>.5&&progress<1;
+  if(settling){
+    const original=project(backward?path.left[0]:path.right[0]);
+    // Only recorded sites contribute. A site present in both ticks
+    // keeps its full share. No coordinates are interpolated.
+    const weight=progress*(2*progress-1);
+    parts[backward?0:1].weight=progress-weight;
+    parts.push({layers:original,weight});
+  }
+  const alphas=left.map((_,k)=>{
     const alpha=new Map();
-    if(a)for(const p of cells)alpha.set(p,a/1000);
-    if(b)for(const p of right[k])alpha.set(p,alpha.has(p)?1:b/1000);
+    for(const {layers,weight} of parts)if(weight)for(const p of layers[k]){
+      alpha.set(p,Math.min(1,(alpha.get(p)||0)+weight));
+    }
     return alpha;
   });
   return {left,right,firstTick:j,lastTick:i,firstWeight:a/1000,lastWeight:b/1000,
-    alphas,boards:alphas.map(map=>new Set(map.keys()))};
+    settling,backward,parts,alphas,boards:alphas.map(map=>new Set(map.keys()))};
 }
 const rgb=art.palette.map(hex=>hex.slice(1).match(/../g).map(c=>parseInt(c,16)));
 const tones=[null,rgb[0],rgb[1],[255,255,255],rgb[2],[255,255,255],[255,255,255],[255,255,255]];
@@ -101,17 +123,24 @@ const tones=[null,rgb[0],rgb[1],[255,255,255],rgb[2],[255,255,255],[255,255,255]
 // at their own intensities. A faint late arrival cannot turn a bright cell white.
 function composite(view){
   const bits=new Map(),mixed=new Map(),cache=new Map();
-  for(const [layers,offset,weight] of [[view.left,0,view.firstWeight],[view.right,3,view.lastWeight]]){
+  const parts=view.parts||[{layers:view.left,weight:view.firstWeight},{layers:view.right,weight:view.lastWeight}];
+  parts.forEach(({layers,weight},index)=>{
     if(weight)layers.forEach((cells,k)=>{
-      for(const p of cells)bits.set(p,(bits.get(p)||0)|(1<<(k+offset)));
+      for(const p of cells)bits.set(p,(bits.get(p)||0)|(1<<(3*index+k)));
     });
-  }
+  });
   for(const [p,mask] of bits){
     if(!cache.has(mask)){
-      const x=tones[mask&7],y=tones[mask>>3];
-      const a=x?view.firstWeight:0,b=y?view.lastWeight:0;
-      const channels=[0,1,2].map(k=>Math.round((a*(x?.[k]||0)+b*(y?.[k]||0))/(a+b)));
-      cache.set(mask,'rgba('+channels.join(',')+','+(a+b)+')');
+      const channels=[0,0,0];
+      let alpha=0;
+      parts.forEach(({weight},index)=>{
+        const tint=tones[(mask>>(3*index))&7];
+        if(!tint)return;
+        alpha+=weight;
+        for(let k=0;k<3;k++)channels[k]+=tint[k]*weight;
+      });
+      const color=channels.map(c=>Math.round(c/alpha));
+      cache.set(mask,'rgba('+color.join(',')+','+Math.min(1,alpha)+')');
     }
     mixed.set(p,cache.get(mask));
   }

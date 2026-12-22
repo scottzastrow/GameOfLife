@@ -17,6 +17,7 @@ const icons={
   plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
   step:'<path fill="currentColor" stroke="none" d="M4.5 4.2q0-1.4 1.25-.72l10.9 7.65q1.1.87 0 1.7L5.75 20.5q-1.25.7-1.25-.7zM18.5 4h2.3v16h-2.3z"/>',
   play:'<path d="M6 4.5q0-2 1.7-1l12 7.5q1.4 1 0 2l-12 7.5q-1.7 1-1.7-1Z" stroke-width=".5" fill="currentColor"/>',
+  stop:'<rect fill="currentColor" stroke="none" x="4" y="4" width="16" height="16" rx="2"/>',
   pause:'<rect fill="currentColor" stroke="none" x="5" y="4" width="5" height="16" rx="1"/><rect fill="currentColor" stroke="none" x="14" y="4" width="5" height="16" rx="1"/>',
   reset:'<path d="M3.5 10A8.5 8.5 0 1 1 5 17M3.5 4.5V10H9"/>',
   close:'<path d="M5 5l14 14M5 19 19 5"/>'
@@ -341,7 +342,6 @@ function display(){
     shownSeeds=seeds;
     imageTabs?.render();
   }
-  $('rewind').disabled=f.tick===0;
   $('undo').disabled=!undoStack.length;$('clear').disabled=!pop(f);
   paint();
 }
@@ -491,7 +491,7 @@ $('out').onclick=()=>zoomBy(.8);$('in').onclick=()=>zoomBy(1.25);
 $('fit').onclick=()=>{fit();paint()};
 $('magnification').onclick=()=>{zoom=1;paint()};
 $('play').onclick=play;$('step').onclick=step;$('reset').onclick=reset;
-$('rewind').onclick=rewind;
+$('stopLife').onclick=rewind;
 $('tick').oninput=e=>seek(+e.target.value);
 $('speed').oninput=()=>{slider($('speed'));$('rate').textContent=$('speed').value+'/s'};
 $('speed').oninput();

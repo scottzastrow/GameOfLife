@@ -13,14 +13,14 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
   const from=$('morphFrom'),to=$('morphTo'),clock=$('morphTime'),duration=$('morphDuration');
   const button=$('morphPlay'),toggle=$('morphButton'),link=$('linkObjects'),ticks=$('morphTicks');
   const repeat=$('morphRepeat'),note=$('morphNote');
-  const playback=[button,clock,$('halfway'),$('useMorph')];
+  const playback=[button,$('morphStop'),clock,$('halfway'),$('useMorph')];
   let pair=null,position=0,request=0,preparing=0,start=0,config=null;
-  const layer=$('morphLayer'),apply=$('useMorph');
+  const layer=$('morphLayer'),apply=$('useMorph'),timing=$('morphTiming');
   const hues=['Mint','Violet','Orange'];
   let choices=[],view,direction=1,holdUntil=0,scope=-1,auto=false;
   function saveSettings(){
     config.settings[scope]={from:from.value,to:to.value,ticks:ticks.value,duration:duration.value,
-      linked:link.checked,repeat:repeat.checked,position};
+      linked:link.checked,repeat:repeat.checked,timing:timing.value,position,direction};
   }
   const choiceLabel=(s,fits)=>(s.tab?'Tab · ':'')+s.name+(fits?'':' · unbounded only');
   function populate(target,fallback={}){
@@ -47,6 +47,7 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
       select.value=[k?second:first,k?other?.id:self?.id,sprites[k].name,sprites[1-k].name].find(valid);
     }
     ticks.value=prefs.ticks||'100';duration.value=prefs.duration||'10';
+    timing.value=prefs.timing||'midpoint';
     repeat.checked=prefs.repeat??(location.hash==='#mvo');
     link.checked=!!prefs.linked;
     apply.textContent=scope===-1?'Use as start':'Apply layer';
@@ -57,11 +58,13 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
   function show(t){
     position=Math.max(0,Math.min(1,t));
     clock.value=Math.round(position*1000);slider(clock);
-    view=H.sample(pair,position,scope,config.base);
+    view=H.sample(pair,position,scope,config.base,timing.value,direction);
     const a=+clock.value/10;
     $('morphPercent').textContent=a+'%';
-    $('firstTick').textContent='Tick '+view.firstTick+' · '+((1000-clock.value)/10)+'%';
-    $('lastTick').textContent='Tick '+view.lastTick+' · '+a+'%';
+    const first=view.settling&&view.backward?'1→0':view.firstTick;
+    const last=view.settling&&!view.backward?'1→0':view.lastTick;
+    $('firstTick').textContent='Tick '+first+' · '+((1000-clock.value)/10)+'%';
+    $('lastTick').textContent='Tick '+last+' · '+a+'%';
     clock.setAttribute('aria-valuetext',$('firstName').textContent+' '+$('firstTick').textContent+
       ', '+$('lastName').textContent+' '+$('lastTick').textContent);
     draw(view,scope<0?pair.span:Math.max(pair.span,config.baseSpan));
@@ -94,8 +97,14 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     button.innerHTML=icon('pause')+'Pause';
     request=requestAnimationFrame(advance);
   }
-  function load(t=0,autoplay=false){
-    stop();pair=view=null;position=t;direction=1;auto=autoplay;
+  function describe(){
+    note.textContent=scope>=0?hues[scope]+' changes. The other two colors stay in place.':link.checked
+      ?'Matching colors can change survival across objects.'
+      :timing.value==='midpoint'?'The incoming shape forms halfway and refines to the end.'
+      :'Both histories play at the same speed in opposite directions.';
+  }
+  function load(t=0,autoplay=false,way=1){
+    stop();pair=view=null;position=t;direction=way;auto=autoplay;
     const a=choices[from.selectedIndex],b=choices[to.selectedIndex];
     for(const [select,opposite] of [[from,to],[to,from]]){
       for(const opt of select.options)opt.disabled=opt.value===opposite.value||!objects.fits(choices[opt.index],config.limit);
@@ -115,9 +124,7 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
           if(result.done){
             pair=result.value;
             for(const el of playback)el.disabled=false;
-            note.textContent=scope>=0?hues[scope]+' changes. The other two colors stay in place.':link.checked
-              ?'Matching colors add a neighbor across objects. The link peaks halfway.'
-              :'Each object follows its own MVO rules. The second history plays in reverse.';
+            describe();
             pause(t);
             if(auto)play(true);
             return;
@@ -150,25 +157,31 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     toggle.setAttribute('aria-label','Exit morph');toggle.title='Return to your previous drawing (Esc)';
     const demo=location.hash==='#mvo';
     const at=populate(target);
-    load(resume?at:0,demo&&!resume&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const way=resume?config.settings[scope]?.direction||1:1;
+    load(resume?at:0,demo&&!resume&&!matchMedia('(prefers-reduced-motion: reduce)').matches,way);
     if(!resume)from.focus({preventScroll:true});
   }
   toggle.onclick=()=>config?close(false):open();
   layer.onchange=()=>{
     saveSettings();
     const t=position,playing=!!request;
-    populate(+layer.value,config.settings[scope]);load(t,playing);
+    populate(+layer.value,config.settings[scope]);load(t,playing,direction);
   };
   from.onchange=to.onchange=()=>load();
-  link.onchange=ticks.onchange=()=>load(position,!!request);
+  link.onchange=ticks.onchange=()=>load(position,!!request,direction);
+  timing.onchange=()=>{if(pair){describe();show(position)}};
   $('swapArt').onclick=()=>{
     const p=from.value;from.value=to.value;to.value=p;
     load(position===0?0:1-position);
   };
-  clock.oninput=()=>{direction=1;pause(+clock.value/1000)};
-  $('halfway').onclick=()=>{direction=1;pause(.5)};
+  clock.oninput=()=>pause(+clock.value/1000);
+  $('halfway').onclick=()=>pause(.5);
   duration.onchange=()=>{if(request){holdUntil=0;start=performance.now()-(direction>0?position:1-position)*length()}};
   button.onclick=()=>play();
+  $('morphStop').onclick=()=>{
+    direction=1;auto=false;
+    pause(0);
+  };
   $('useMorph').onclick=()=>close(true);
   document.addEventListener('keydown',e=>{
     if(!config||document.querySelector('dialog[open]'))return;

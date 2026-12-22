@@ -14,7 +14,7 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=12">
   <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=3"></script>
@@ -22,9 +22,9 @@
   <script defer src="js/image-import.js?v=4"></script>
   <script defer src="js/documents.js?v=2"></script>
   <script defer src="js/objects.js?v=3"></script>
-  <script defer src="js/histories.js?v=2"></script>
-  <script defer src="js/morph.js?v=4"></script>
-  <script defer src="js/app.js?v=12"></script>
+  <script defer src="js/histories.js?v=3"></script>
+  <script defer src="js/morph.js?v=5"></script>
+  <script defer src="js/app.js?v=13"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -126,6 +126,7 @@
     </div>
     <div class="morphBar">
       <button id="morphPlay">Play morph</button>
+      <button id="morphStop" title="Stop and return to the first image"><i data-icon="stop"></i>Stop</button>
       <div class="morphTrack"><input id="morphTime" aria-label="Morph progress" type="range" min="0" max="1000" value="0"><output id="morphPercent" for="morphTime">0%</output></div>
       <button id="halfway" title="Pause halfway through the transformation">Halfway</button>
       <button id="useMorph" title="Start Life with every visible cell on each layer. Undo restores the previous drawing.">Use as start</button>
@@ -134,6 +135,9 @@
       <label>Apply to <select id="morphLayer" aria-label="Morph layer">
         <option value="-1">All layers</option><option value="0">Mint only</option>
         <option value="1">Violet only</option><option value="2">Orange only</option>
+      </select></label>
+      <label title="When the incoming image takes shape">Timing <select id="morphTiming" aria-label="Morph timing">
+        <option value="midpoint" selected>Midpoint</option><option value="linear">Linear</option>
       </select></label>
       <label>Ticks <select id="morphTicks" aria-label="Ticks per history">
         <option>12</option><option>24</option><option>50</option><option selected>100</option>
@@ -163,11 +167,11 @@
   <section class="transport" aria-label="Playback">
     <div class="buttons">
       <button id="play" title="Run continuously or pause (Space)"><i data-icon="play"></i>Play</button>
+      <button id="stopLife" title="Stop and return to your starting pattern"><i data-icon="stop"></i>Stop</button>
       <button id="step" title="Advance one tick (N)"><i data-icon="step"></i>Step</button>
       <button id="reset" title="Return to one canvas with three empty layers (R)"><i data-icon="reset"></i>Reset</button>
     </div>
     <div class="timeline">
-      <button id="rewind" class="flat" title="Return to your starting pattern"><i data-icon="step"></i>Rewind</button>
       <label for="tick">Tick <b id="now">0</b></label><input type="range" min="0" max="60" value="0" id="tick" aria-label="Timeline tick"><span id="end">60</span>
     </div>
     <div class="speed"><label for="speed">Speed</label><input id="speed" type="range" min="1" max="20" value="4"><output id="rate" for="speed">4/s</output></div>
@@ -301,7 +305,7 @@
     <label class="welcomeOption"><input id="showWelcome" type="checkbox" autocomplete="off" checked>Show welcome on startup and Reset</label>
     <h3>Try all three planes</h3>
     <p>Under <b>Draw on</b>, choose mint, then pick <b>Blinker</b> from the <b>Pattern</b> menu. Repeat in violet and orange. The white row is three patterns in the same spot. Choose <b>View 3</b> to see them separately. Press <b>Step</b> three times. With the starting settings, A, B and C have 4, 3 and 5 live cells.</p>
-    <p>Press <b>Rewind</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
+    <p>Press <b>Stop</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
     <p>Each plane follows <button class="rulesLink" aria-controls="rules" aria-haspopup="dialog">Conway’s rules</button> on its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
     <p><b>Isolated</b> keeps the planes independent. <b>One-way</b> lets A influence B and B influence C. <b>Loop</b> connects C back to A, completing the path A → B → C → A. Mint is A, violet is B and orange is C. The loop works in both views.</p>
@@ -313,12 +317,12 @@
     <p>Every image tab keeps its own drawing, history, clocks and view. Click the selected tab’s name or any tab’s pencil to rename it. Press <b>Enter</b> to keep the name or <b>Esc</b> to cancel. Use <b>+</b> for a blank tab. The arrow beside it reopens the last closed tab. Save artwork you want to keep before refreshing the page.</p>
     <p>Choose a color and <b>Morph layer</b>, or use the Edit and Morph controls on each canvas in <b>View 3</b>. Morph can use open tabs as either endpoint. A single-layer preview holds the other two colors still. <b>Apply layer</b> changes only that color in the current tab.</p>
     <p><b>Save object</b> stores your drawing or import on this browser. Include mint, violet and orange within 128 × 128 cells. Overlapping colors stay separate. Find saved objects in <b>Import image</b> and both Morph menus.</p>
-    <p><b>Morph</b> records two objects under your current Life settings. One history runs forward and the other plays backward. At <b>Halfway</b> both contribute equally. <b>Link objects</b> lets a matching color in the opposite recording count as an extra neighbor. This influence peaks halfway.</p>
+    <p><b>Morph</b> records two objects under your current Life settings. One history runs forward and the other plays backward. <b>Pause</b> holds the current frame. <b>Stop</b> returns to the first image and keeps your settings. At <b>Halfway</b> both contribute equally. <b>Midpoint</b> brings the incoming image to its first tick by then. Its last changes gradually resolve into the original while the outgoing history keeps evolving. Choose <b>Linear</b> for the original even pace. <b>Link objects</b> lets a matching color in the opposite recording count as an extra neighbor. This influence peaks halfway.</p>
     <p><b>Use as start</b> brings every visible cell into Life at full strength. <b>Undo</b> restores your earlier drawing. <b>Exit morph</b> keeps the original.</p>
     <p><b>Import image</b> turns a picture into living cells. Choose a file, drop one on the grid or try the butterfly. Use <b>Three colors</b> to sort pixels by color, choose one color, or choose <b>By layer</b> to load a separate file or preset for each swatch. Adjust <b>Grid size</b> and <b>Keep</b> to simplify the picture. Transparent pixels stay empty. Choose <b>Open in new tab</b> to keep the original untouched. Check <b>Add to current tab</b> to combine images instead.</p>
     <p><b>View 1</b> shows all three layers on one canvas. White cells belong to more than one color. <b>View 3</b> gives each color its own grid. All three layers follow the same clocks and interaction rules in both views. You can switch while the clock runs.</p>
     <p>Pick a swatch under <b>Draw on</b> to edit just that color. The clock and <b>Pattern</b> menu follow the selected layer. <b>Erase</b> removes only that color, even in a white cell. <b>Move plane</b> shifts one pattern. <b>Pan</b> shifts all views together.</p>
-    <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Rewind</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
+    <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Pause</b> holds the current tick. <b>Stop</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
     <p>Changes to clocks or links replay from that start up to the current tick for short runs. Grid boundary changes return to tick zero.</p>
     <p><b>Play</b> keeps the clock running, even if the pattern settles or every cell dies. The <b>∞</b> symbol means playback has no end tick. Empty planes stay empty unless a rule such as Birth transfer brings in new cells. Large patterns may run more slowly.</p>
     <p>Drag the timeline to revisit recent ticks. The number at the right when paused is the end of the current timeline window. The unbounded grid evolves offscreen. Use <b>Fit</b> to find distant cells. The wrap option folds coordinates into a repeating 13 × 13 grid.</p>

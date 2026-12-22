@@ -44,16 +44,22 @@ Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative
 
 Each object is a complete set of mint, violet and orange planes (MVO). Both start at tick zero and evolve under the same Life engine as the drawing canvas. Morph uses the current clocks, coupling, interaction rule and grid boundaries. The default is a mint → violet → orange → mint loop with overlap and clocks of 1, 2 and 3 ticks.
 
-1. **Ticks** chooses how long each object evolves. **Duration** controls how quickly you watch the recordings. The default is 100 ticks in 10 seconds.
-2. Press **Play morph**. The first recording runs forward. The second runs backward from its last recorded tick. **Repeat** plays back and forth with a brief pause at each end. The swap button reverses the pair.
+1. **Timing** defaults to **Midpoint**. Switch to **Linear** at the same slider position to compare the original motion. **Ticks** chooses how long each object evolves. **Duration** controls how quickly you watch the recordings. The default is 100 ticks in 10 seconds.
+2. Press **Play morph**. The first recording runs forward. The second runs backward from its last recorded tick. **Pause** holds the current frame. **Stop** returns to the first image at 0% and keeps your choices. **Repeat** plays back and forth with a brief pause at each end. The swap button reverses the pair.
 3. Scrub the timeline or press **Halfway**. Switch between **View 1** and **View 3** at any time to inspect the same cells.
 4. **Use as start** copies the union of all contributing cells into the three editable layers at full strength and tick zero. **Undo** restores the previous drawing. **Exit morph** leaves your drawing untouched and resumes Life if it was running.
 
-At timeline fraction `t`, the first recording contributes weight `1 − t` and the second contributes `t`. Their ticks add to the selected length. At 25% of a 100-tick run, you see 75% of the first object's tick 25 plus 25% of the second object's tick 75. The blend changes brightness at fixed grid coordinates. An occupied site shared by the same color in both histories remains bright. A cell can only appear where at least one contributing recording has a live cell. If both die out the middle can be empty. Reversal reads saved states because a Life update can lose information.
+At timeline fraction `t`, the first image contributes weight `1 − t` and the second contributes `t`. **Halfway** always gives each image half the brightness. Cells remain at their recorded grid coordinates.
+
+- **Midpoint** plays the outgoing history at a steady rate. The incoming recording runs backward faster at first. At halfway it reaches tick 1, where most presets are already recognizable. During the second half, the incoming image gradually blends its first tick into its original state. The outgoing image continues evolving. The readout shows **Tick 1→0** during that final blend. Repeat applies the same timing to whichever image is arriving.
+- For elapsed fraction `u` of either trip and `N` recorded ticks, the incoming tick in the first half is `1 + round((N − 1) × (1 − 2u)^1.5)`. In the second half the original takes a fraction `2u − 1` of the incoming image's share. Blending affects brightness only. **Use as start** includes every contributing site at full strength.
+- **Linear** plays both recordings at a steady rate in opposite directions. Their ticks add to the selected length. At 25% of a 100-tick run you see 75% of the first object's tick 25 plus 25% of the second object's tick 75.
+
+Both timing options read the same Life recordings. They never assign destinations to pixels. An image can lose its outline early or even die out under the chosen rules, so the visual result depends on the artwork.
 
 **Link objects** is an optional extension, off by default. It records an independent reference history for each object, then evolves both again. At tick `k` of the second pass a cell can count a live cell of the same color and position at tick `N − k` of the opposite reference as one additional neighbor. For `u = k/N`, the fraction of eligible sites follows `4u(1 − u)`. A fixed spatial threshold gives repeatable whole-neighbor counts. All sites qualify at halfway. Both sides use the original recordings as references, so computation order never changes the result. A change in survival can persist after the link weakens.
 
-To reproduce the default midpoint, select Flower and Butterfly, disable **Link objects** and choose **Halfway**. At tick 50 the flower has 23 mint, 52 violet and 66 orange cells. The butterfly has 24, 116 and 45. After merging matching sites, **Use as start** gives 47, 155 and 102. One **Step** changes mint to 48. Violet and orange are still waiting for their clocks.
+For a comparison, select Flower and Butterfly with the default clocks, 100 ticks and **Link objects** off. Choose **Halfway**. Both timings show the flower at tick 50. **Midpoint** shows the butterfly at tick 1, with 147 of its 165 original cells still at the same site and color. **Linear** shows the butterfly at tick 50, with 36 matching cells. The corresponding merged mint, violet and orange counts are 96, 103 and 100 for Midpoint and 47, 155 and 102 for Linear.
 
 ## Make an MVO object
 
@@ -87,14 +93,14 @@ Choose **Import image** to try a built-in preset, select a file or drop an image
 ## Starting over
 
 - **Reset** or **R** stops playback, clears all patterns and edits, and restores the shared canvas, three empty layers, default clocks, links and speed at tick zero.
-- **Rewind** keeps your starting pattern and settings and returns to tick zero. Use it to replay an experiment.
+- **Stop** keeps your starting pattern and settings and returns to tick zero. Use it to replay an experiment.
 - **Don’t show again** skips the welcome on future visits and resets in this browser. To bring it back, select **How it works → Show welcome on startup and Reset**. If browser storage is unavailable, the preference lasts for the current visit.
 
 ## First experiment
 
 1. Choose mint and select **Blinker** from the **Pattern** menu. Repeat in violet and orange. You should see three white cells in a row on the shared canvas. Choose **View 3** to see each color separately.
 2. Press **Step** three times. A, B and C now have 4, 3 and 5 live cells.
-3. Press **Rewind** and click the rightmost cell on C to remove it.
+3. Press **Stop** and click the rightmost cell on C to remove it.
 4. Step three times again. A changes on the first tick and B on the second. By the third tick, all three outcomes differ from the first run. The counts are now 3, 2 and 2.
 
 ## Compare linked and isolated planes
@@ -103,7 +109,7 @@ Choose **Import image** to try a built-in preset, select a file or drop an image
 2. Press **Step** once. Plane A now has five live cells. Two of its outcomes changed because of plane C.
 3. Switch to **Isolated**. At the same tick, A has just three live cells.
 4. Return to **Loop**. In **View 1**, choose orange (C) and drag with **Move plane** to shift its cells. This edit starts a new experiment.
-5. Use **Undo** to reverse an edit. Use **Rewind** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
+5. Use **Undo** to reverse an edit. Use **Stop** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
 
 ## How the planes connect
 
@@ -135,7 +141,7 @@ The default grid has no fixed edges. The **Original** example selects a 13 × 13
 
 The speed setting is a target. Large generations are computed in batches so the browser can process input between batches. The previous generation stays visible until the next one is complete. Background tabs can be suspended by the browser, and an unbounded growing pattern can eventually exhaust device memory.
 
-The timeline starts with a 60-tick window and extends automatically. Its rolling history keeps up to 320 prior ticks with a budget of about 370,000 live cells, queued cells and change markers. It always retains the most recent two frames once available. Only history is trimmed. **Rewind** still restores the starting pattern.
+The timeline starts with a 60-tick window and extends automatically. Its rolling history keeps up to 320 prior ticks with a budget of about 370,000 live cells, queued cells and change markers. It always retains the most recent two frames once available. Only history is trimmed. **Stop** still restores the starting pattern.
 
 ## Project files
 

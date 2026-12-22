@@ -94,8 +94,7 @@ canvas:focus-visible{outline-offset:-3px}
 #play:hover{background:#98ffe2}
 .timeline,.speed{gap:15px;font-size:.92rem}
 .timeline{flex:1;min-width:0}
-#rewind{font-size:.86rem;gap:5px;padding-inline:6px}
-#rewind svg{width:15px;transform:scaleX(-1)}
+#stopLife svg,#morphStop svg{color:#ff9b92}
 .timeline label,.speed label{white-space:nowrap;color:#c9d1e2}
 .timeline b,.speed output,#end{font:500 .93rem var(--mono);color:var(--text)}
 #end{color:var(--mute)}
@@ -193,6 +192,13 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
   .mix .meta{gap:8px;flex-wrap:wrap;height:auto;min-height:40px;padding-block:4px}
   #totals span{gap:4px}
   #totals span::before{width:7px;height:7px;border-radius:2px}
+}
+@media(max-width:540px){
+  .transport{grid-template-columns:minmax(0,1fr) 33%}
+  .buttons{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .timeline{grid-column:1;gap:6px}
+  .speed{grid-row:2;grid-column:2}
+  .buttons button,#play{padding-inline:3px}
 }
 @media(max-width:410px){
   #links button{gap:5px}#links button svg{width:14px}
@@ -472,7 +478,7 @@ dialog .modalbar{z-index:2}
   .morphOptions .duration{position:absolute;top:-48px;right:0;flex-direction:row;align-items:center;gap:6px}
   .morphOptions select{font-size:.8rem;padding:9px 2px}
   .artChoice{padding-left:4px}.artChoice canvas{width:23px;height:23px}
-  .morphBar{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:7px;padding:9px}
+  .morphBar{display:grid;grid-template-columns:1.3fr .85fr 1fr 1.2fr;gap:7px;padding:9px}
   #morphPlay,.morphBar button{min-width:0;padding-inline:4px;font-size:.81rem;gap:5px}
   .morphTrack{grid-column:1/-1;grid-row:1}
   .morphPlayback p{font-size:.81rem;margin-top:8px}
@@ -489,12 +495,17 @@ dialog .modalbar{z-index:2}
   nav .picker.examples span,nav .picker.examples svg.down{display:none}
   nav .picker.examples svg:first-child{display:block}
   nav{gap:3px}nav button,nav .picker{padding-inline:6px}
+  .morphBar{grid-template-columns:1.25fr .72fr .98fr 1.15fr;gap:5px}
+  .morphBar button svg{display:none}
+}
+@media(max-width:389px){
+  .morphBar{grid-template-columns:1fr 1fr}
+  .morphBar button svg{display:block}
 }
 @media(max-width:375px){
   nav button,nav .picker{padding-inline:4px}
   nav button svg,nav .picker svg:first-child{width:16px}
   .artChoice canvas{display:none}
-  #morphPlay svg{display:none}
   .morphing .artChoice select{width:113px}
 }
 
@@ -669,4 +680,14 @@ dialog .modalbar{z-index:2}
 }
 @media(min-width:761px){
   .morphing #imageEditor .boards[data-n="3"] .stage{height:clamp(245px,calc(100svh - 518px),555px)}
+}
+/* Keep the timing choice beside the existing history controls. */
+@media(min-width:761px) and (max-width:1230px){
+  .morphSettings{gap:10px 14px}
+  .morphSettings p{flex-basis:100%;text-align:left}
+}
+@media(max-width:480px){
+  .morphSettings label:first-child{width:100%}
+  .morphSettings #morphLayer{max-width:none}
+  .morphReadout span{font-size:clamp(.68rem,3.2vw,.81rem)}
 }
