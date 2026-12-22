@@ -16,7 +16,7 @@ Open [**About**](https://scottzastrow.github.io/GameOfLife/#about) from the top 
 
 Choose **Learn more** on the welcome screen to try Conway’s rules. Change any of the nine cells on the left to see the next generation on the right. The orange outline marks the cell whose neighbors you’re counting. Select **Birth**, **Survival**, **Underpopulation** or **Overpopulation** for an example. You can also open the lesson from **About** or **How it works**. It leaves the main simulation untouched.
 
-Choose **Begin** to open a single large blank canvas at tick zero. Under **Draw on**, choose a color and draw. Mint (A), violet (B) and orange (C) are three independent layers. Each color has its own clock and **Pattern** menu. White cells belong to multiple colors. **Erase** removes only the selected color at a shared position.
+Choose **Begin** to open a single large blank canvas at tick zero. Under **Draw on**, tap or click a color. The white outline marks your selection and the shared canvas header shows the color name. Mint (A), violet (B) and orange (C) are three independent layers. Each color has its own clock and **Pattern** menu. White cells belong to multiple colors. **Erase** removes only the selected color at a shared position.
 
 **View 1** shows all three colors together. **View 3** separates them into three editable canvases. Both show the same simulation. Switching views while it runs preserves every cell, pending birth, clock and link.
 
@@ -177,6 +177,7 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/morph.js` | Object selection, playback controls and frame selection |
 | `js/image-import.js` | Local image sampling, color separation and preview |
 | `js/about.js` | Interactive About lessons on the Life equation, linked agents and morph timing |
+| `js/editor-input.js` | Touch selection and drawing gesture completion |
 | `js/app.js` | Color layers, canvas views, editing and playback |
 | `tests/engine.test.cjs` | Engine regression tests |
 

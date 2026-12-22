@@ -356,6 +356,12 @@ function stroke(i,a,b,ink){
     if(inside(p))seeds[i][ink?'add':'delete'](E.key(...p));
   }
 }
+function finishStroke(){
+  if(!pointer)return;
+  pointer=hover=null;
+  display();
+}
+window.EditorInput.bindStrokeEnd(window,()=>pointer,finishStroke);
 function wire(canvas,index){
   const pos=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   const plane=()=>index===-1?active:index;
@@ -404,9 +410,7 @@ function wire(canvas,index){
     }
     frameZero();display()
   };
-  canvas.onpointercancel=()=>{pointer=null;hover=null;display()};
   canvas.onpointerleave=()=>{if(!pointer){hover=null;paint()}};
-  canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId){pointer=null;hover=null;display()}};
   canvas.onkeydown=e=>{
     if(savedView)return;
     if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
@@ -456,15 +460,15 @@ names.forEach((name,i)=>{
   tab.style.setProperty('--tint',colors[i]);
   tab.innerHTML='<span class="swatch">'+name+'</span>';
   tab.title=hues[i]+' layer ('+name+')';tab.setAttribute('aria-label',tab.title);
-  tab.onclick=()=>{
-    if(pointer)return;
+  window.EditorInput.bindLayer(tab,()=>{
+    finishStroke();
     active=i;hover=null;
     if(tool==='pan')setTool('draw');
     layout();paint();
     const target=fields===1?stack:canvas;
     target.focus({preventScroll:true});
     if(fields===3)target.scrollIntoView({block:'nearest'});
-  };
+  });
   tabs.push(tab);$('tabs').append(tab)
 });
 wire(stack,-1);

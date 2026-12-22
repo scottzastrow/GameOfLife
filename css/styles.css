@@ -43,7 +43,8 @@ nav svg{color:#b6c2d7}
 #tabs button{padding:2px;color:#131720;background:transparent;border:2px solid transparent;border-radius:8px}
 #tabs button:hover{border-color:#667285}
 #tabs button[aria-pressed=true]{border-color:#fff}
-#tabs .swatch{display:grid;place-items:center;height:100%;width:100%;background:var(--tint);border-radius:4px;font:700 .85rem var(--mono)}
+#tabs button:active{transform:none}
+#tabs .swatch{pointer-events:none;display:grid;place-items:center;height:100%;width:100%;background:var(--tint);border-radius:4px;font:700 .85rem var(--mono)}
 #tabs button:focus-visible{outline-color:var(--tint)}
 #drawLabel{white-space:nowrap}
 #counts button[aria-pressed=true]{color:#f6f8ff;background:#343e50;border-color:#414e62}
@@ -161,7 +162,13 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
   .clock{font-size:.76rem}.meta{font-size:.76rem}.pop{font-size:.8rem}.stage{height:28vw}
   .tools .group button{padding:0 6px}
 }
+@media(max-width:760px),(pointer:coarse){
+  #tabs{gap:3px;padding:2px}
+  #tabs button{flex:none;min-width:44px;height:44px;-webkit-user-select:none}
+  #tabs .swatch{font-size:1rem}
+}
 @media(max-width:760px){
+  html{scrollbar-gutter:stable}
   .wrap{padding-inline:12px}
   header .wrap{height:61px}.brand{gap:7px}.brand svg{width:27px}h1{font-size:1.22rem;letter-spacing:-.6px}
   nav{gap:6px}nav button,nav .picker{height:35px;font-size:.83rem;padding:0 9px;gap:5px}nav button span{display:none}
@@ -171,7 +178,7 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
   .end{grid-column:3;grid-row:2;justify-self:end}
   #links{width:100%;min-width:0}#links button{flex:1 1 auto;min-width:0;padding-inline:4px;font-size:.82rem}
   .end>*{height:40px;font-size:.8rem;gap:5px}.end .picker svg:first-child{display:none}
-  #counts button,#tabs button{min-width:31px;height:30px}#counts button{padding:0 6px}
+  #counts button{min-width:31px;height:30px;padding:0 6px}
   .boards{grid-template-columns:1fr;gap:12px}
   .stage,.boards[data-n] .stage{height:clamp(248px,78vw,425px)}
   .bar{height:46px}.meta{height:40px}.bar h2{font-size:1rem}.clock{font-size:.82rem}
@@ -202,7 +209,7 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
 }
 @media(max-width:410px){
   #links button{gap:5px}#links button svg{width:14px}
-  #counts button,#tabs button{min-width:28px}
+  #counts button{min-width:28px}
   #tabs{gap:2px}
   .mix #shared,.mix h2 svg,.mix .clock svg:first-child{display:none}
   .mix .clock{margin-right:0;padding-inline:1px}
@@ -217,6 +224,8 @@ dialog::backdrop{background:#05070db3;backdrop-filter:blur(4px)}
   .label{font-size:.8rem}#links button{font-size:.75rem}
   .end>*{font-size:.75rem;padding:0 5px}
   .choice{gap:4px}#coupling{margin-right:4px}
+  #counts{padding:2px}
+  #drawLabel{white-space:normal;max-width:3em;text-align:right;line-height:1.1}
   #totals{font-size:.69rem}
 }
 @media(max-width:505px){#links svg{display:none}}

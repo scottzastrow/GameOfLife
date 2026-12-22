@@ -642,3 +642,56 @@ test('wheel zoom follows distance, ignores zero and limits large scrolls',()=>{
   assert.equal(adjust(1,100,14),2);
   assert.equal(adjust(1,.001,33),.1);
 });
+
+const editorInput=require('../js/editor-input.js');
+function dispatch(target,type,props={},cancelable=true){
+  const event=Object.assign(new Event(type,{cancelable}),props);
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+function touchButton(select){
+  const button=new EventTarget();
+  button.getBoundingClientRect=()=>({left:250,right:294,top:110,bottom:154});
+  editorInput.bindLayer(button,select);
+  return button;
+}
+test('a tap on C selects orange once without relying on a browser click',()=>{
+  const choices=[];
+  const button=touchButton(()=>choices.push('Orange'));
+  const finger={identifier:3,clientX:288,clientY:127};
+  dispatch(button,'touchstart',{touches:[finger]});
+  const suppressed=dispatch(button,'touchend',{touches:[],changedTouches:[{...finger,clientX:293}]});
+  assert.equal(suppressed,true);
+  assert.deepEqual(choices,['Orange']);
+  // Keyboard and mouse activations still arrive as native clicks.
+  dispatch(button,'click');
+  assert.equal(choices.length,2);
+});
+test('canceled taps, swipes, releases off C and multiple touches do not select orange',()=>{
+  let changes=0;
+  const button=touchButton(()=>changes++);
+  const finger={identifier:7,clientX:260,clientY:130};
+  const start=()=>dispatch(button,'touchstart',{touches:[finger]});
+  const end=(props={},touches=[])=>dispatch(button,'touchend',{touches,changedTouches:[{...finger,...props}]});
+  for(const cancel of ['touchcancel','pointercancel']){
+    start();dispatch(button,cancel);assert.equal(end(),false);
+  }
+  start();assert.equal(end({clientX:286}),false);
+  start();assert.equal(end({clientX:248}),false);
+  start();assert.equal(end({identifier:9}),false);
+  start();assert.equal(end({},[{...finger,identifier:8}]),false);
+  assert.equal(changes,0);
+});
+test('a stroke ends on finger lift, cancellation, capture loss or window blur, only once',()=>{
+  for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){
+    const host=new EventTarget();
+    let current={id:23},completed=0;
+    editorInput.bindStrokeEnd(host,()=>current,()=>{current=null;completed++});
+    dispatch(host,'pointercancel',{pointerId:2});
+    assert.equal(completed,0);
+    dispatch(host,event,{pointerId:23});
+    assert.equal(completed,1);
+    dispatch(host,'lostpointercapture',{pointerId:23});
+    assert.equal(completed,1);
+  }
+});
