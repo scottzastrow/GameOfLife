@@ -35,7 +35,7 @@ function signal(history,step,ticks){
 }
 function* record(object,opts,ticks,other=null){
   const seed=layers(object,opts.size||128).map(pts=>new Set(pts.map(([x,y])=>E.key(x,y))));
-  if(seed.length!==3||seed.some(board=>!board.size))throw new Error('Use mint, violet and orange in each object.');
+  if(seed.length!==3||(!object.tab&&seed.some(board=>!board.size)))throw new Error('Use mint, violet and orange in each object.');
   let state=E.initial(seed,opts);
   const frames=[state.layers.map(l=>l.living)];
   for(let k=1;k<=ticks;k++){
@@ -77,12 +77,15 @@ function plan(...args){
 
 // Each layer stays on the integer grid. An occupied site contributes its
 // timeline weight. The same color at the same site in both frames stays lit.
-function sample(path,t){
+function sample(path,t,scope=-1,base=null){
   const b=Math.max(0,Math.min(1000,Math.round(t*1000))),a=1000-b;
   // Round the earlier time, then use its complement. Ties retrace exactly.
   const early=Math.round(Math.min(a,b)*path.ticks/1000);
   const j=b<=a?early:path.ticks-early,i=path.ticks-j;
-  const left=path.left[j],right=path.right[i];
+  // Both histories evolve in full. For a single-color edit, both sides
+  // display the same unmodified canvas on the two unselected channels.
+  const project=frame=>scope<0?frame:frame.map((board,k)=>k===scope?board:base[k]);
+  const left=project(path.left[j]),right=project(path.right[i]);
   const alphas=left.map((cells,k)=>{
     const alpha=new Map();
     if(a)for(const p of cells)alpha.set(p,a/1000);

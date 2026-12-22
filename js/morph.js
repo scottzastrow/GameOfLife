@@ -15,36 +15,56 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
   const repeat=$('morphRepeat'),note=$('morphNote');
   const playback=[button,clock,$('halfway'),$('useMorph')];
   let pair=null,position=0,request=0,preparing=0,start=0,config=null;
-  let choices=[],preferred=[],view,direction=1,holdUntil=0;
-  function populate(){
-    choices=[...sprites,...library.saved()];
-    const values=[preferred[0]||from.value,preferred[1]||to.value];
+  const layer=$('morphLayer'),apply=$('useMorph');
+  const hues=['Mint','Violet','Orange'];
+  let choices=[],view,direction=1,holdUntil=0,scope=-1,auto=false;
+  function saveSettings(){
+    config.settings[scope]={from:from.value,to:to.value,ticks:ticks.value,duration:duration.value,
+      linked:link.checked,repeat:repeat.checked,position};
+  }
+  function populate(target,fallback={}){
+    scope=target;layer.value=String(scope);
+    const prefs=config.settings[scope]||fallback;
+    const preferred=config.settings.preferred||[];
+    delete config.settings.preferred;
+    const tabs=config.tabs.filter(s=>objects.fits(s,config.limit));
+    const self=tabs.find(s=>s.id===config.id);
+    const other=tabs.find(s=>s!==self);
+    choices=[...config.tabs,...sprites,...library.saved()];
+    const first=preferred[0]||prefs.from||self?.id||sprites[0].name;
+    const second=preferred[1]||prefs.to||other?.id||
+      (self?.name===sprites[1].name?sprites[0].name:sprites[1].name);
     for(const [k,select] of [from,to].entries()){
       select.replaceChildren();
       for(const s of choices){
         const fits=objects.fits(s,config.limit);
-        const option=new Option(s.name+(fits?'':' · unbounded only'),s.id||s.name);
+        const title=(s.tab?'Tab · ':'')+s.name+(fits?'':' · unbounded only');
+        const option=new Option(title,s.id||s.name);
         option.disabled=!fits;
         select.add(option);
       }
-      const value=values[k];
-      if(Array.from(select.options).some(o=>o.value===value&&!o.disabled))select.value=value;
-      else select.selectedIndex=k;
+      const valid=id=>Array.from(select.options).some(o=>o.value===id&&!o.disabled&&(!k||id!==from.value));
+      select.value=[k?second:first,k?other?.id:self?.id,sprites[k].name,sprites[1-k].name].find(valid);
     }
-    if(from.value===to.value)to.selectedIndex=from.selectedIndex===1?0:1;
-    preferred=[];
+    ticks.value=prefs.ticks||'100';duration.value=prefs.duration||'10';
+    repeat.checked=prefs.repeat??(location.hash==='#mvo');
+    link.checked=!!prefs.linked;
+    apply.textContent=scope===-1?'Use as start':'Apply layer';
+    apply.title=scope===-1?'Start Life with every visible cell on each layer. Undo restores the previous drawing.'
+      :'Replace only '+hues[scope]+' on this tab. The other two layers stay in place.';
+    return prefs.position||0;
   }
   function show(t){
     position=Math.max(0,Math.min(1,t));
     clock.value=Math.round(position*1000);slider(clock);
-    view=H.sample(pair,position);
+    view=H.sample(pair,position,scope,config.base);
     const a=+clock.value/10;
     $('morphPercent').textContent=a+'%';
     $('firstTick').textContent='Tick '+view.firstTick+' · '+((1000-clock.value)/10)+'%';
     $('lastTick').textContent='Tick '+view.lastTick+' · '+a+'%';
     clock.setAttribute('aria-valuetext',$('firstName').textContent+' '+$('firstTick').textContent+
       ', '+$('lastName').textContent+' '+$('lastTick').textContent);
-    draw(view,pair.span);
+    draw(view,scope<0?pair.span:Math.max(pair.span,config.baseSpan));
   }
   function stop(){
     cancelAnimationFrame(request);request=0;holdUntil=0;
@@ -75,7 +95,7 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     request=requestAnimationFrame(advance);
   }
   function load(t=0,autoplay=false){
-    stop();pair=view=null;position=t;direction=1;
+    stop();pair=view=null;position=t;direction=1;auto=autoplay;
     const a=choices[from.selectedIndex],b=choices[to.selectedIndex];
     for(const [select,opposite] of [[from,to],[to,from]]){
       for(const opt of select.options)opt.disabled=opt.value===opposite.value||!objects.fits(choices[opt.index],config.limit);
@@ -95,11 +115,11 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
           if(result.done){
             pair=result.value;
             for(const el of playback)el.disabled=false;
-            note.textContent=link.checked
+            note.textContent=scope>=0?hues[scope]+' changes. The other two colors stay in place.':link.checked
               ?'Matching colors add a neighbor across objects. The link peaks halfway.'
               :'Each object follows its own MVO rules. The second history plays in reverse.';
             pause(t);
-            if(autoplay)play(true);
+            if(auto)play(true);
             return;
           }
         }while(performance.now()<deadline);
@@ -111,27 +131,33 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
     }
     collect();
   }
-  function close(use){
-    stop();
+  function close(use,suspending=false){
+    stop();saveSettings();
     const result=use?view.boards:null;
     pair=view=config=null;
     document.body.classList.remove('morphing');
     toggle.innerHTML=icon('morph')+'<span>Morph</span>';
     toggle.setAttribute('aria-label','Morph');
     toggle.title='Blend two histories of Life';
-    end(result);toggle.focus({preventScroll:true});
+    end(result,scope,suspending);if(!suspending)toggle.focus({preventScroll:true});
   }
-  toggle.onclick=()=>{
-    if(config)return close(false);
+  function open(target=-1,resume=false){
+    if(config)return;
     config=begin();
     if(!config)return;
     document.body.classList.add('morphing');
     toggle.innerHTML=icon('close')+'<span>Exit morph</span>';
     toggle.setAttribute('aria-label','Exit morph');toggle.title='Return to your previous drawing (Esc)';
     const demo=location.hash==='#mvo';
-    if(demo)repeat.checked=true;
-    populate();load(0,demo&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
-    from.focus({preventScroll:true});
+    const at=populate(target);
+    load(resume?at:0,demo&&!resume&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(!resume)from.focus({preventScroll:true});
+  }
+  toggle.onclick=()=>config?close(false):open();
+  layer.onchange=()=>{
+    saveSettings();
+    const t=position,playing=!!request;
+    populate(+layer.value,config.settings[scope]);load(t,playing);
   };
   from.onchange=to.onchange=()=>load();
   link.onchange=ticks.onchange=()=>load(position,!!request);
@@ -145,12 +171,18 @@ function mount({sprites,library,begin,draw,end,slider,icon}){
   button.onclick=()=>play();
   $('useMorph').onclick=()=>close(true);
   document.addEventListener('keydown',e=>{
-    if(!config)return;
+    if(!config||document.querySelector('dialog[open]'))return;
     if(e.key==='Escape'&&e.target.tagName!=='SELECT')close(false);
     if(pair&&e.key===' '&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();play()}
   });
-  return {prefer(id){
-    preferred=preferred.length===1?[preferred[0],id]:[id];
+  return {open,pausePreview(){
+    auto=false;
+    if(request)pause();
+  },suspend(){
+    if(!config)return null;
+    const previous=scope;
+    close(false,true);
+    return previous;
   }};
 }
 const api={...H,mount};

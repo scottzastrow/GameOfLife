@@ -50,6 +50,9 @@ let fields=1,active=0,tool='draw',zoom=1,center=[0,0],span=33;
 let pointer=null,hover=null,morphFrame=null,savedView=null;
 const {Timeline,population:pop}=window.LifePlayback;
 const current=()=>timeline.current;
+const docs=new window.LifeDocuments.Documents();
+docs.active=docs.create('Untitled');
+let imageTabs,shownSeeds=null;
 const frameBudget=10; // milliseconds of simulation work before yielding to input and paint
 function tell(s,delay=3300) {
   clearTimeout(timer);$('notice').textContent=s;
@@ -272,6 +275,7 @@ function selectLayer(i){
   tabs.forEach((button,j)=>{
     button.setAttribute('aria-pressed',i===j);
     cards[j].el.classList.toggle('selected',i===j);
+    cards[j].edit.setAttribute('aria-pressed',i===j);
   });
 }
 // The view never participates in the update rules. All layers keep their clocks.
@@ -287,6 +291,9 @@ function layout(){
   mix.hidden=!single;
   mix.style.setProperty('--tint',colors[active]);
   $('mixTitle').textContent=hues[active];
+  $('morphActive').setAttribute('aria-label','Morph '+hues[active]+' layer');
+  $('morphActive').title='Morph only '+hues[active];
+  $('morphActive').querySelector('span').textContent='Morph '+hues[active];
   stack.setAttribute('aria-label',savedView?'Morph with all three layers':'Shared canvas. Editing '+hues[active]+' layer.');
   $('legendText').textContent=!mix.hidden?'White cells belong to multiple colors'
     :isolated?'Each layer runs independently':'White marks cells affected by another layer';
@@ -330,6 +337,10 @@ function display(){
     c.clock.title=fmt(l.turns)+' updates so far';
   });
   updateClock();
+  if(!pointer&&shownSeeds!==seeds){
+    shownSeeds=seeds;
+    imageTabs?.render();
+  }
   $('rewind').disabled=f.tick===0;
   $('undo').disabled=!undoStack.length;$('clear').disabled=!pop(f);
   paint();
@@ -389,9 +400,9 @@ function wire(canvas,index){
     }
     frameZero();display()
   };
-  canvas.onpointercancel=()=>{pointer=null;hover=null;paint()};
+  canvas.onpointercancel=()=>{pointer=null;hover=null;display()};
   canvas.onpointerleave=()=>{if(!pointer){hover=null;paint()}};
-  canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId){pointer=null;hover=null;paint()}};
+  canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId){pointer=null;hover=null;display()}};
   canvas.onkeydown=e=>{
     if(savedView)return;
     if(!e.key.startsWith('Arrow')&&e.key.toLowerCase()!=='x')return;
@@ -430,10 +441,15 @@ names.forEach((name,i)=>{
     seeds[i]=E.translate(P.seed(pattern.value),0,0,options.size);
     pattern.selectedIndex=0;frameZero();fit(true);display()
   };
+  const edit=get('.layerEdit'),singleMorph=get('.layerMorph');
+  edit.title='Edit '+hues[i]+' layer';singleMorph.title='Morph '+hues[i]+' layer';
+  for(const control of [edit,singleMorph])control.setAttribute('aria-label',control.title);
+  edit.onclick=()=>{setTool('draw');tabs[i].click()};
+  singleMorph.onclick=()=>{if(!pointer)morph.open(i)};
   wire(canvas,i);
   const total=document.createElement('span');
   total.style.setProperty('--tint',colors[i]);$('totals').append(total);
-  cards.push({el,clock,pattern,canvas,total,pop:get('.pop'),delta:get('.delta'),hint:get('.hint')});
+  cards.push({el,clock,pattern,canvas,total,edit,pop:get('.pop'),delta:get('.delta'),hint:get('.hint')});
   $('boards').append(el);
   const tab=document.createElement('button');
   tab.style.setProperty('--tint',colors[i]);
@@ -521,15 +537,22 @@ const library=window.MvoObjects.mount({
   capture:()=>current().layers.map(l=>Array.from(l.living,E.xy)),
   onSaved(item){
     $('importer').close();
-    morph.prefer(item.id);
+    if(savedView)morph.suspend();
+    const cfg=docs.active.settings;
+    cfg.preferred=cfg.preferred?.length===1?[cfg.preferred[0],item.id]:[item.id];
     tell('Saved “'+item.name+'”. Open Morph to try it.',5500);
   }
 });
 window.LifeImages.mount({
-  colors,hues,slider,library,pause:stop,
-  canOpen:()=>!savedView&&!pointer&&!dialogs.some(d=>d.open),
-  settings:()=>({active,limit:options.size||128}),
-  place(layers){
+  colors,hues,slider,library,
+  pause(){stop();morph.pausePreview()},
+  canOpen:()=>!pointer&&!dialogs.some(d=>d.open),
+  settings:()=>({active,limit:options.size||128,preview:!!savedView}),
+  place(layers,title,here){
+    if(!here){
+      openImage(title,layers);
+      return;
+    }
     const [cx,cy]=options.size?[0,0]:center.map(Math.round);
     remember();
     layers.forEach((cells,i)=>{
@@ -547,7 +570,14 @@ const morph=window.LifeMorph.mount({
     savedView={zoom,center,span,running,fields};
     stop();hover=null;zoom=1;center=[0,0];
     tell('');layout();
-    return {limit:options.size||128,options};
+    const base=current().layers.map(l=>l.living);
+    let radius=4;
+    for(const board of base)for(const p of board){
+      const [x,y]=E.xy(p);
+      radius=Math.max(radius,Math.abs(x),Math.abs(y));
+    }
+    return {limit:options.size||128,options,base,baseSpan:2*radius+5,
+      id:docs.active.id,settings:docs.active.settings,tabs:docs.sources(current())};
   },
   draw(view,extent){
     span=options.size?options.size+1:extent;
@@ -560,7 +590,7 @@ const morph=window.LifeMorph.mount({
     })};
     paint();
   },
-  end(boards){
+  end(boards,scope,suspending){
     if(['#mvo','#morph'].includes(location.hash)){
       try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     }
@@ -568,13 +598,68 @@ const morph=window.LifeMorph.mount({
     morphFrame=null;savedView=null;
     if(boards){
       remember();undoStack.at(-1).view=old;seeds=boards;
+      if(scope>=0)active=scope;
       frameZero();setTool('draw');fit(true);
-      tell('Starting pattern set. Press Play to let Life take over.');
+      tell(scope<0?'Starting pattern set. Press Play to let Life take over.':hues[scope]+' layer applied. Undo restores your edit.');
     }else{
       zoom=old.zoom;center=old.center;span=old.span;fields=old.fields;
     }
     layout();display();
-    if(!boards&&old.running)play();
+    if(!boards&&old.running&&!suspending)play();
+  }
+});
+
+$('morphActive').onclick=()=>morph.open(active);
+
+// An inactive document owns its timeline and undo stack. Only the selected
+// surface schedules animation frames. Restoring a tab never advances its clock.
+function stash(){
+  const morphScope=morph.suspend();
+  stop();hover=null;
+  docs.active.state={options,seeds,timeline,undoStack,fields,active,tool,zoom,center,span,
+    speed:$('speed').value,morphScope};
+}
+function restore(focus=true){
+  const state=docs.active.state;
+  ({options,seeds,timeline,undoStack,fields,active,zoom,center,span}=state);
+  docs.active.state=null;
+  $('speed').value=state.speed;$('speed').oninput();
+  tell('');setTool(state.tool);layout();shownSeeds=seeds;
+  imageTabs.render(focus);display();
+  if(state.morphScope!==null)morph.open(state.morphScope,true);
+}
+function activate(doc,focus){
+  if(pointer||doc===docs.active)return;
+  stash();docs.active=doc;restore(focus);
+}
+function openImage(title,cells=null){
+  if(pointer)return;
+  stash();
+  docs.active=docs.create(title);
+  // Copy the rule choices while keeping new drawings and clocks independent.
+  options={...options,periods:options.periods.slice()};
+  seeds=cells?cells.map(points=>new Set(points.map(([x,y])=>E.key(x,y,options.size))))
+    :[new Set(),new Set(),new Set()];
+  active=Math.max(0,seeds.findIndex(board=>board.size));
+  fields=1;undoStack=[];frameZero();setTool('draw');layout();fit(true);
+  shownSeeds=seeds;imageTabs.render(true);display();
+  tell(cells?'Opened in a new tab. Edit a color or choose Morph.':'');
+}
+imageTabs=window.LifeDocuments.mount({
+  docs,icon,activate,boards:()=>seeds,
+  add:()=>openImage('Untitled'),
+  close(doc){
+    if(pointer||docs.items.length===1)return;
+    const selected=doc===docs.active;
+    if(selected)stash();
+    docs.close(doc);
+    if(selected)restore();
+    else imageTabs.render(true);
+  },
+  reopen(){
+    if(pointer)return;
+    const doc=docs.reopen();
+    if(doc)activate(doc,true);
   }
 });
 
@@ -670,7 +755,19 @@ about.onclose=()=>{
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   }
 };
+$('importer').addEventListener('close',()=>{
+  if(location.hash==='#import'){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  }
+});
 function showLinkedMode(){
+  if(location.hash==='#import'){
+    if(!$('importer').open){
+      for(const dialog of dialogs)dialog.close();
+      $('importButton').click();
+    }
+    return true;
+  }
   if(location.hash==='#about'){showAbout();return true}
   if(!['#mvo','#morph'].includes(location.hash))return false;
   if(!savedView){

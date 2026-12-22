@@ -422,3 +422,59 @@ test('an isolated cell can survive with both a loop and an object neighbor',()=>
   do{r=run.next()}while(!r.done);
   assert.deepEqual(r.value.layers[0].living,here);
 });
+
+const {Documents}=require('../js/documents.js');
+test('image tabs have distinct names and retain separate timelines, settings and undo stacks',()=>{
+  const tabs=new Documents(),a=tabs.create('Flower'),b=tabs.create('Flower');
+  assert.equal(b.name,'Flower (2)');assert.notEqual(a.id,b.id);
+  const {opts}=setup('blank');
+  const f=boardOf(art.sprites[0]),g=boardOf(art.sprites[1]);
+  a.state={seeds:f,timeline:new Timeline(E.initial(f,opts),opts),undoStack:[f]};
+  a.state.timeline.advanceTo(5);
+  a.settings[1]={ticks:12};
+  tabs.active=b;
+  const other=E.initial(g,opts);
+  const [current,earlier]=tabs.sources(other);
+  assert.deepEqual(boardOf(current),g);
+  assert.deepEqual(boardOf(earlier),a.state.timeline.current.layers.map(l=>l.living));
+  current.planes[0].length=0;
+  assert.equal(other.layers[0].living.size,64);
+  assert.equal(b.settings[1],undefined);
+  tabs.close(a);assert.equal(tabs.active,b);
+  assert.equal(tabs.reopen(),a);
+  assert.equal(a.state.timeline.current.tick,5);assert.deepEqual(a.state.undoStack,[f]);
+  tabs.close(b);assert.equal(tabs.active,a);
+  tabs.close(a);assert.equal(tabs.items.length,1);
+});
+test('closing, duplicating and reopening an image keeps three distinct tab names',()=>{
+  const tabs=new Documents();
+  tabs.active=tabs.create('Blank');
+  tabs.close(tabs.create('Art'));
+  tabs.create('Art');tabs.reopen();
+  assert.deepEqual(tabs.items.map(t=>t.name),['Blank','Art (2)','Art']);
+});
+test('layer-only previews and application keep every other channel at its original sites',()=>{
+  const [a,b,c]=art.sprites;
+  const base=boardOf(c),copy=boardOf(c);
+  for(const linked of [true,false]){
+    const path=M.plan(a,b,128,{ticks:12,linked});
+    for(let k=0;k<3;k++)for(const t of [0,.25,.5,.75,1]){
+      const single=M.sample(path,t,k,base),all=M.sample(path,t);
+      for(let i=0;i<3;i++){
+        assert.deepEqual(single.boards[i],i===k?all.boards[i]:base[i]);
+        if(i!==k)assert.ok([...single.alphas[i].values()].every(w=>w===1));
+      }
+      single.boards[k].clear();
+      assert.deepEqual(base,copy);
+    }
+  }
+});
+test('a one-color tab morphs without inventing the two missing colors',()=>{
+  const one={tab:true,planes:[[],[[0,0],[1,0],[2,0]],[]]};
+  const to={tab:true,planes:[[],[[1,1],[2,1],[1,2],[2,2]],[]]};
+  const path=M.plan(one,to,128,{ticks:12});
+  assert.deepEqual(M.frame(path,0),boardOf(one));
+  assert.deepEqual(M.frame(path,1),boardOf(to));
+  assert.deepEqual(M.frame(path,.5).map(s=>s.size),[0,6,0]);
+  assert.throws(()=>M.plan({...one,tab:false},to),/mint, violet and orange/);
+});

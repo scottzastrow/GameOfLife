@@ -430,7 +430,7 @@ dialog .modalbar{z-index:2}
 }
 
 /* Morph uses the same one- and three-canvas layouts as Life. */
-.morphOnly,.morphing nav>:not(#morphButton),.morphing .controls>:is(#drawing,#coupling,.end),
+.morphOnly,.morphing nav>:not(#morphButton,#importButton),.morphing .controls>:is(#drawing,#coupling,.end),
 .morphing .boards :is(.clock,.pattern,.delta,#mixTitle),.morphing :is(.transport,.tools,footer){display:none}
 .morphing .morphOptions,.morphBar,.morphOptions label,.morphTrack,.artChoice{display:flex;align-items:center}
 .morphOptions{gap:12px;flex:1;font-size:.9rem;color:#c6cfe0}
@@ -578,3 +578,90 @@ dialog .modalbar{z-index:2}
   .morphReadout{gap:5px}
 }
 #morphPercent{min-width:5ch}
+
+/* Image documents share the editor without sharing their drawing state. */
+.documentBar,#imageTabs,.imageTab,.layerActions,.placeHere{display:flex;align-items:center}
+.documentBar{gap:5px;border-bottom:1px solid var(--line);padding-top:12px}
+#imageTabs{position:relative;overflow:auto;min-width:0;gap:5px;scrollbar-width:thin}
+.imageTab{flex:none;background:#141923;border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+.imageTab:has([aria-selected=true]){background:#1d2933;border-bottom-color:var(--a)}
+.imageTab button{border:none;background:transparent;border-radius:6px;font-weight:500;color:#bac6d9;height:37px}
+.imageTab [role=tab]{padding:0 12px}
+.imageTab [role=tab][aria-selected=true]{color:#f1fbfb}
+.imageTab [role=tab] span{max-width:min(180px,31vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imageTab canvas{width:23px;height:23px;position:static;pointer-events:none;image-rendering:pixelated}
+.imageTab button:hover{background:#2c3847;color:white}
+.imageTab button:focus-visible{outline-offset:-2px}
+.imageTab .tabClose{width:26px;height:26px;margin-right:5px;padding:4px}
+.imageTab .tabClose svg{width:15px}
+.documentBar>.flat{flex:none;margin-bottom:4px}
+#imageEditor .controls{margin-block:clamp(12px,1.8vh,20px)}
+#imageEditor .boards[data-n="1"] .stage{height:clamp(315px,calc(100svh - 532px),880px)}
+.morphing #imageEditor .boards[data-n="1"] .stage{height:clamp(250px,calc(100svh - 514px),880px)}
+.layerActions{gap:2px;margin-left:auto}
+.layerActions+.clock{margin-left:0}
+.layerActions button,#morphActive{font-size:.85rem;gap:5px;min-width:29px;height:31px;color:#bac6d9}
+.layerActions svg,#morphActive svg{width:16px;height:16px}
+.layerActions button[aria-pressed=true]{color:var(--tint)}
+.layerActions .layerMorph,#morphActive{color:#d3c6ff}
+.morphing .layerActions,.morphing #morphActive{display:none}
+.placeHere{font-size:.86rem;cursor:pointer;color:var(--mute);gap:7px}
+.placeHere input{margin:0;accent-color:var(--a);width:16px;height:16px;cursor:pointer;flex:none}
+.importActions button{padding-inline:10px}
+.morphSettings p{flex:1;min-width:240px;text-align:right}
+@media(min-width:761px) and (max-width:1370px){
+  .layerActions span{display:none}
+  .plane .bar{gap:5px;padding-inline:10px}
+  .layerActions button{padding-inline:4px}
+}
+@media(min-width:761px) and (max-width:1080px){
+  .plane .clock{min-width:29px;padding:0 4px;gap:2px}
+  .plane .clock svg:first-child{display:none}
+  .plane .bar{gap:2px;padding-inline:5px}
+  .plane .bar h2{font-size:.88rem;gap:5px}
+  .layerActions button{min-width:24px}
+  .morphSettings p{text-align:left;flex-basis:100%}
+}
+@media(max-width:760px){
+  .documentBar{padding-top:6px}
+  .imageTab button{height:32px;font-size:.83rem}
+  .imageTab [role=tab]{padding:0 7px}
+  #imageEditor .boards[data-n="1"] .stage{height:clamp(205px,73vw,420px)}
+  .morphing #imageEditor .boards[data-n="1"] .stage{height:clamp(180px,min(84vw,calc(100svh - 522px)),460px)}
+  .morphSettings{justify-content:space-between;gap:6px}
+  .morphSettings p{flex-basis:100%;text-align:center}
+  .layerActions+.clock{margin-right:0;padding-inline:2px}
+  .plane .bar{gap:4px;padding-inline:9px}
+  .importActions{flex-wrap:wrap}
+  .placeHere{flex:1 0 100%;padding:3px 0}
+}
+@media(max-width:480px){
+  .layerActions span,#morphActive span{display:none}
+  .layerActions button,#morphActive{padding:0 4px}
+  .mix .bar{padding-inline:8px;gap:4px}
+  .plane .bar .clock svg:first-child{display:none}
+  .morphSettings label{width:47%;justify-content:center}
+  .morphSettings select{max-width:87px}
+  .morphing .boards[data-n="3"]~.morphPlayback{position:static}
+  .importActions button{font-size:.83rem;padding-inline:7px}
+}
+@media(max-width:370px){
+  .mix .bar .clock{padding-inline:2px;gap:2px}
+  .plane .bar h2,.mix .bar h2{font-size:.87rem}
+  .layerActions button,#morphActive{min-width:23px}
+}
+
+@media(min-width:1180px) and (max-width:1370px),(min-width:369px) and (max-width:480px){
+  .layerActions span{display:inline}
+  .layerActions svg{display:none}
+  .layerActions button{padding-inline:6px}
+}
+@media(max-width:520px){
+  .morphing nav #importButton span{display:none}
+}
+@media(min-width:521px) and (max-width:760px){
+  .morphing nav #importButton span{display:inline}
+}
+@media(min-width:761px){
+  .morphing #imageEditor .boards[data-n="3"] .stage{height:clamp(245px,calc(100svh - 518px),555px)}
+}

@@ -40,6 +40,7 @@ function fits(item,limit){
 }
 function icon(canvas,item){
   if(!item.planes)return root.LifeImages.renderIcon(canvas,item);
+  if(item.tab)return root.LifeDocuments.thumbnail(canvas,item.planes.map(layer=>new Set(layer.map(([x,y])=>E.key(x,y)))));
   let radius=1;
   for(const layer of item.planes)for(const [x,y] of layer)radius=Math.max(radius,Math.abs(x),Math.abs(y));
   canvas.width=canvas.height=2*radius+1;

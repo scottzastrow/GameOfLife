@@ -28,6 +28,15 @@ We built this multidimensional extension of Conway’s Game of Life to explore h
 
 Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory. Named objects and the welcome preference use browser storage. Choose **About** for the credits and interactive demonstration.
 
+## Image tabs
+
+[Import image](https://scottzastrow.github.io/GameOfLife/#import) opens the preview. Pick a file, preset or saved MVO object. **Open in new tab** creates a separate image inside Life Planes. The new document starts at tick zero with a copy of the current rule settings. Check **Add to current tab** to combine images instead. During Morph, imports always open separately.
+
+- **+** opens a blank tab. Switch by name or with the left and right arrow keys on a tab. Each image keeps its own layers, view, clock settings, playback position and undo history. Background images pause. A suspended morph reopens at the same point.
+- Close an image with **×**. The curved arrow beside **+** reopens the most recently closed tab. Tabs last for this page session. Use **Save object** before reloading to keep a completed MVO drawing.
+- In **View 1**, choose a color to edit or morph. In **View 3**, use the Edit and Morph controls above each plane. The main **Morph** button starts with all layers. **Apply to** selects a single color or all three.
+- Open images appear as **Tab · name** in both Morph menus, including incomplete drawings with empty color planes. Each endpoint uses the tab’s current cells. Both evolve with the active tab’s rules. A single-color preview shows the selected channel against the other two unchanged channels. **Apply layer** copies only that channel into the active image at tick zero. **Undo** restores the prior state.
+
 ## Two MVO histories
 
 [Watch Flower → Butterfly](https://scottzastrow.github.io/GameOfLife/#mvo) plays a repeating example. With reduced motion enabled, press **Play morph** to start. [Open Morph paused](https://scottzastrow.github.io/GameOfLife/#morph) to select two objects. The eight built-in choices are Flower, Butterfly, Tree, Human, DNA helix, Snowflake, Spiral galaxy and Gopher.
@@ -72,7 +81,7 @@ Choose **Import image** to try a built-in preset, select a file or drop an image
 - **Three colors** assigns green-dominant pixels to mint (A), blue-dominant pixels to violet (B) and red-dominant pixels to orange (C). For neutral colors, shadows go to violet, midtones to orange and highlights to mint. For exact palette matches, use `#5BEFC6`, `#B59AFF` and `#FFB568`.
 - For a single color, pick its drawing swatch before opening the importer, then choose the corresponding **only** button.
 - **By layer** accepts a separate file or preset for each color. Select a layer and choose its image, then repeat for the other layers. Each occupies its own layer even when pixels coincide. All layers share a center and a scale.
-- **Add to canvas** adds the preview to your existing drawing and starts at tick zero. **Undo** restores the previous state.
+- **Open in new tab** is the default. With **Add to current tab** checked, **Add to canvas** adds the preview to the existing drawing and starts at tick zero. **Undo** restores the previous state.
 
 ## Starting over
 
@@ -137,6 +146,7 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/timeline.js` | Continuous playback, incremental updates and rolling history |
 | `js/patterns.js` | Presets and repeatable examples |
 | `js/pixel-art.js` | Eight original three-color patterns and palette |
+| `js/documents.js` | Image tabs, thumbnails and Morph inputs |
 | `js/objects.js` | MVO validation, named local objects and thumbnails |
 | `js/histories.js` | Life recordings, optional cross-object influence and blending |
 | `js/morph.js` | Object selection, playback controls and frame selection |
