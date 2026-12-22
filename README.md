@@ -1,0 +1,65 @@
+# Life Planes
+
+Run up to three interacting versions of Conway’s Game of Life. Each plane has its own clock. Drag one pattern relative to the others to see when a shared position changes a birth or a death.
+
+## Run locally
+
+Open `index.html` in a modern browser. The HTML, CSS and JavaScript use relative paths. There are no dependencies, external requests, accounts or build steps. The experiment runs in memory, so reloading the page restores the default example.
+
+## First experiment
+
+1. Choose **Examples** and then **Overlap test · 3, 4, 4**.
+2. Press **Step** once. Plane A now has five live cells. Two of its outcomes changed because of plane C.
+3. Switch to **Isolated**. At the same tick, A has just three live cells.
+4. Return to **Feedback** and select **Overlay** to see the shared positions. Choose the **Plane C** tab and drag with **Move plane** to shift its cells. This edit starts a new experiment.
+5. Use **Undo** to reverse an edit. Use **Reset** to return to your starting layout. Use **Fit all planes** to locate offscreen cells.
+
+## How the planes connect
+
+| Mode | One plane | Two planes | Three planes |
+| --- | --- | --- | --- |
+| Isolated | A alone | A and B independent | All independent |
+| One-way | A alone | A → B | A → B → C |
+| Feedback | A alone | A ↔ B | A → B → C → A |
+
+A tick is one step of the shared clock. Plane A initially runs every tick, B every two and C every three. Change a plane’s interval above its grid. Plane count and boundary changes return to the start. For short runs, a change in clocks, coupling or interaction replays the same starting layout to the current tick. Larger replays return to the start to keep the controls responsive.
+
+### Overlap
+
+Each plane reads the other plane’s previous tick. A live source cell at the same coordinates adds one to the usual count of eight neighbors. The local survival and birth tests then apply as usual. A live cell survives at two or three, and a dead cell is born at three. The ninth neighbor can tip the outcome either way.
+
+### Birth transfer
+
+A plane sends local births to its destination. The destination holds the positions until its next update, advances locally, then adds the waiting cells. Incoming cells cannot be forwarded in the same update. Only a later local birth can produce a new signal.
+
+### Reading the display
+
+White dots mark cells alive because of a link. Hollow circles mark cells that would have lived without it. These compare one update against the same local state in isolation. Overlay combines the planes visually. White in this view means two or more planes have live cells at that position.
+
+The default grid has no fixed edges. The **Original** example selects a 13 × 13 wrapping grid and birth transfer. The timeline starts with 60 ticks and extends during playback. Recent state history is limited to 320 previous ticks or about 370,000 occupied and queued positions. Reset still restores the start. A step pauses if the previous frame holds more than 18,000 live and queued positions.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Controls, plane template and instructions |
+| `css/styles.css` | Layout, theme and mobile controls |
+| `js/life.js` | Sparse grids, independent clocks and connection rules |
+| `js/patterns.js` | Presets and repeatable examples |
+| `js/app.js` | Drawing, playback, editing and overlay |
+| `tests/engine.test.cjs` | Engine regression tests |
+
+## Test
+
+With Node.js 20 or newer, run `node --test tests/engine.test.cjs`. No package installation is required.
+
+| Example at tick 60 | Coupling | A | B | C |
+| --- | --- | ---: | ---: | ---: |
+| Overlap test | Isolated | 3 | 4 | 4 |
+| Overlap test | Feedback | 31 | 0 | 16 |
+| Original | One-way | 3 | 13 | 38 |
+| Original | Feedback | 54 | 74 | 71 |
+
+## GitHub Pages
+
+Publish the root of the `main` branch as a static GitHub Pages site. The entry point is `index.html` and `.nojekyll` keeps the static files as supplied.
