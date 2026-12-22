@@ -8,6 +8,12 @@
 
 Three independent planes use the simple mathematics of John Conway’s Game of Life to show how a change in one can affect them all.
 
+Open [**About**](https://scottzastrow.github.io/GameOfLife/#about) from the top menu in Life or Morph. Opening the lesson pauses playback. The three experiments use separate patterns, so closing the popup returns to the same frame. Switch topics with the tabs or the left and right arrow keys.
+
+- **Conway’s math** shows the equation and a worked calculation. If the center state is `s` (alive 1, empty 0) and `n` counts live neighbors among the eight surrounding squares, then `s′ = [n = 3] + s × [n = 2]`. Brackets are 1 when true and 0 otherwise.
+- [**Three agents**](https://scottzastrow.github.io/GameOfLife/#about-agents) lets you change one orange cell and compare six master ticks. At tick 3 the live counts for mint, violet and orange change from 4, 3, 5 to 3, 2, 2.
+- [**Morph**](https://scottzastrow.github.io/GameOfLife/#about-morph) lets you scrub two recordings side by side to see how Linear and Midpoint timing affect the same flower and butterfly.
+
 Choose **Learn more** on the welcome screen to try Conway’s rules. Change any of the nine cells on the left to see the next generation on the right. The orange outline marks the cell whose neighbors you’re counting. Select **Birth**, **Survival**, **Underpopulation** or **Overpopulation** for an example. You can also open the lesson from **About** or **How it works**. It leaves the main simulation untouched.
 
 Choose **Begin** to open a single large blank canvas at tick zero. Under **Draw on**, choose a color and draw. Mint (A), violet (B) and orange (C) are three independent layers. Each color has its own clock and **Pattern** menu. White cells belong to multiple colors. **Erase** removes only the selected color at a shared position.
@@ -20,9 +26,9 @@ Choose **Begin** to open a single large blank canvas at tick zero. Under **Draw 
 
 If you could see only your own world, how would you know another had touched it?
 
-We built this multidimensional extension of Conway’s Game of Life to explore how independent worlds can change one another through local contact. Each plane keeps its own clock. A change can cross from A to B, reach C and eventually affect A again.
+Scott Zastrow extended Conway’s idea to three agents. Each agent is a grid with its own pattern, update schedule and history. Within a grid, each cell responds to its own immediate surroundings. Across grids, a signal can change a cell at the same coordinates in a linked agent. The shared tick, connection paths and interaction rule form the **master layer**. A change can cross from A to B, reach C and eventually affect A again.
 
-[Open the interactive introduction](https://scottzastrow.github.io/GameOfLife/#about) and step through **One moment of contact**. Two copies of plane B start with identical four-cell blocks. Only one receives a single signal from A. By tick five, one block remains intact and the other has disappeared. The demonstration uses the simulation engine without changing your own layout.
+[Open the interactive introduction](https://scottzastrow.github.io/GameOfLife/#about) and select **Three agents**. Expand **Try a single moment of contact**. Two copies of plane B start with identical four-cell blocks. Only one receives a single signal from A. By tick five, one block remains intact and the other has disappeared. The demonstration uses the simulation engine without changing your own layout.
 
 ## Run locally
 
@@ -158,6 +164,7 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/histories.js` | Life recordings, optional cross-object influence and blending |
 | `js/morph.js` | Object selection, playback controls and frame selection |
 | `js/image-import.js` | Local image sampling, color separation and preview |
+| `js/about.js` | Interactive About lessons on the Life equation, linked agents and morph timing |
 | `js/app.js` | Color layers, canvas views, editing and playback |
 | `tests/engine.test.cjs` | Engine regression tests |
 

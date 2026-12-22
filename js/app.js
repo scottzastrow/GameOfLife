@@ -8,6 +8,7 @@
 const E=window.Planes,P=window.Patterns;
 const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel));
 const icons={
+  info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10h.01"/>',
   help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 0 1 5.45.65c0 2.15-2.75 2.4-2.75 4M12 17h.01"/>',
   draw:'<path d="m14.8 5.5 3.7 3.7m-15.8 12.1 4.8-1.1L21 6.7a1.8 1.8 0 0 0 0-2.5L19.8 3a1.8 1.8 0 0 0-2.5 0L3.8 16.5z"/>',
   erase:'<path d="m11.8 20 9-9a2 2 0 0 0 0-2.8l-5-5a2 2 0 0 0-2.8 0L2.7 13.5a2 2 0 0 0 0 2.8L6.4 20H22M7 9.5l7.6 7.6"/>',
@@ -495,43 +496,8 @@ $('stopLife').onclick=rewind;
 $('tick').oninput=e=>seek(+e.target.value);
 $('speed').oninput=()=>{slider($('speed'));$('rate').textContent=$('speed').value+'/s'};
 $('speed').oninput();
-// The introduction uses the same engine as the editor, with independent frames.
-const contact=P.singleContact();
-const linked=[E.initial(contact.boards,contact.opts)];
-const isolated=[E.initial(contact.boards,contact.opts)];
-for(let t=1;t<=5;t++){
-  linked.push(E.advance(linked[t-1],contact.opts));
-  isolated.push(E.advance(isolated[t-1],{...contact.opts,mode:'isolated'}));
-}
-const captions=[
-  'The outlined square on B has two live neighbors. Link the planes and the cell at that same spot on A counts as a third.',
-  'A’s only cell dies. Its last influence brings the outlined square on B to life. The block in isolation stays intact.',
-  'Plane A is empty. The five cells on the linked plane rearrange themselves under their own local rules.',
-  'Only three cells remain on the linked plane. The same four cells still form a square on the isolated plane.',
-  'The two remaining cells on the linked plane each have just one neighbor. Neither can survive the next tick.',
-  'One tick of contact changed the outcome. The isolated block still lives. The linked plane is empty.'
-];
-function illustrate(t){
-  const boards=[linked[t].layers[0],isolated[t].layers[1],linked[t].layers[1]];
-  ['sourceDemo','aloneDemo','linkedDemo'].forEach((id,i)=>{
-    const cells=document.createDocumentFragment();
-    for(let y=-1;y<=3;y++)for(let x=-2;x<=2;x++){
-      const tile=document.createElement('i');
-      if(boards[i].living.has(E.key(x,y)))tile.classList.add('living');
-      if(t<=1&&x===0&&y===0)tile.classList.add('target');
-      cells.append(tile)
-    }
-    $(id).replaceChildren(cells);
-  });
-  $('demoTime').value=t;slider($('demoTime'));
-  $('demoTick').textContent='Tick '+t+' / 5';
-  $('demoNote').textContent=captions[t];
-  $('demoStep').innerHTML=t===5?icon('reset')+'Replay':icon('step')+'Step';
-}
-$('demoTime').oninput=e=>illustrate(+e.target.value);
-$('demoStep').onclick=()=>illustrate((+$('demoTime').value+1)%6);
-const welcome=$('welcome'),about=$('about'),guide=$('guide'),rules=$('rules');
-const dialogs=[welcome,guide,about,rules,$('importer'),$('objectDialog')];
+const welcome=$('welcome'),about=$('about'),guide=$('guide');
+const dialogs=[welcome,guide,about,$('importer'),$('objectDialog')];
 const library=window.MvoObjects.mount({
   pause:stop,
   capture:()=>current().layers.map(l=>Array.from(l.living,E.xy)),
@@ -664,60 +630,6 @@ imageTabs=window.LifeDocuments.mount({
   }
 });
 
-// This independent neighborhood always uses classic Life, regardless of the editor settings.
-function setupRules(){
-  const examples=all('.ruleExamples button');
-  const positions=['Top left','Top middle','Top right','Middle left','Center','Middle right','Bottom left','Bottom middle','Bottom right'];
-  const living=new Set();
-  const cells=positions.map((name,i)=>{
-    const key=E.key(i%3-1,Math.floor(i/3)-1);
-    const now=document.createElement('button'),next=document.createElement('span');
-    now.setAttribute('aria-label',name+' cell');
-    now.onclick=()=>{
-      if(living.has(key))living.delete(key);
-      else living.add(key);
-      update();
-    };
-    $('ruleNow').append(now);
-    $('ruleNext').append(next);
-    return {key,now,next};
-  });
-  function update(){
-    const future=E.evolve(living).living;
-    cells.forEach(({key,now,next})=>{
-      now.setAttribute('aria-pressed',living.has(key));
-      next.classList.toggle('living',future.has(key));
-    });
-    const center=cells[4].key,alive=living.has(center),survives=future.has(center);
-    const count=living.size-Number(alive);
-    const outcome=alive
-      ?(survives?'The center survives.':'The center dies.')
-      :(survives?'The center comes to life.':'The center stays empty.');
-    $('ruleResult').textContent=count+' live neighbor'+(count===1?'':'s')+'. '+outcome;
-    const pattern=cells.map(({key},i)=>living.has(key)?i:'').join('');
-    examples.forEach(b=>b.setAttribute('aria-pressed',pattern===b.dataset.cells));
-  }
-  function example(button){
-    living.clear();
-    for(const i of button.dataset.cells)living.add(cells[i].key);
-    update();
-  }
-  examples.forEach(b=>b.onclick=()=>{
-    example(b);
-    const demo=rules.querySelector('.ruleDemo');
-    if(demo.getBoundingClientRect().top<rules.querySelector('.modalbar').getBoundingClientRect().bottom){
-      rules.scrollTop=demo.offsetTop-rules.querySelector('.modalbar').offsetHeight-8;
-    }
-  });
-  // The calling dialog stays open underneath, preserving its state and focus on return.
-  all('[aria-controls="rules"]').forEach(b=>b.onclick=()=>{
-    example(examples[0]);
-    rules.showModal();
-    rules.scrollTop=0;
-  });
-  $('closeRules').onclick=$('backFromRules').onclick=()=>rules.close();
-}
-setupRules();
 const welcomeKey='life-planes.skipWelcome';
 const skipWelcome=$('skipWelcome'),showWelcome=$('showWelcome');
 function syncWelcome(skip){
@@ -744,18 +656,10 @@ window.addEventListener('storage',e=>{
   if(e.key===welcomeKey||e.key===null)syncWelcome(e.newValue==='1');
 });
 $('begin').onclick=()=>welcome.close();
-function showAbout(){
-  if(about.open||savedView)return;
-  stop();rules.close();welcome.close();guide.close();
-  illustrate(0);about.showModal();about.scrollTop=0;
-}
-$('aboutButton').onclick=showAbout;
-$('explore').onclick=$('closeAbout').onclick=()=>about.close();
-about.onclose=()=>{
-  if(location.hash==='#about'){
-    try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  }
-};
+const openLinkedLesson=window.LifeAbout.mount({
+  slider,icon,
+  pause(){stop();morph.pausePreview()}
+});
 $('importer').addEventListener('close',()=>{
   if(location.hash==='#import'){
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
@@ -769,7 +673,7 @@ function showLinkedMode(){
     }
     return true;
   }
-  if(location.hash==='#about'){showAbout();return true}
+  if(openLinkedLesson())return true;
   if(!['#mvo','#morph'].includes(location.hash))return false;
   if(!savedView){
     for(const dialog of dialogs)dialog.close();

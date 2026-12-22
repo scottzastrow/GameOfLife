@@ -263,22 +263,48 @@ dialog .modalbar{z-index:2}
 .welcomeOption input{width:17px;height:17px;accent-color:var(--a);margin:0;cursor:pointer;flex:none}
 #welcome .welcomeOption{margin:10px auto -8px}
 #guide .welcomeOption+h3{margin-top:13px}
-#about{width:min(94vw,588px);max-height:94dvh;background:#151a24;box-shadow:0 30px 94px #0008}
+/* About stays accessible while editing or playing a morph. */
+#aboutButton span{display:inline}
+#aboutButton svg{color:var(--a)}
+#about{width:min(94vw,670px);max-width:94vw;height:min(92dvh,840px);max-height:94dvh;background:#151a24;box-shadow:0 30px 94px #0008;overscroll-behavior:contain;scroll-padding-top:126px}
 #about::backdrop{background:#05080fc4;backdrop-filter:blur(6px)}
-#about .modalbar{padding:10px 20px 10px 26px;background:#151a24}
-.aboutLabel,.demoHead,.demoControls,.byConway{display:flex;align-items:center}
-.aboutLabel{gap:9px;font-weight:600;font-size:.94rem;color:var(--a)}
-.aboutLabel svg{width:21px;height:21px}
-.intro{padding:21px 26px 23px}
-#aboutTitle{font-size:clamp(1.5rem,4vw,1.91rem);letter-spacing:-.045em;line-height:1.12;white-space:normal;text-wrap:balance}
-.intro p{color:#bdc7d9;font-size:1rem;line-height:1.48}
-.intro p b{color:#ecf2ff;font-weight:600}
-.intro .byline{margin-top:7px;font-size:.93rem}
-#aboutQuestion{font-size:1.09rem;color:#edf3ff;line-height:1.38;margin:18px 0 8px;text-wrap:pretty}
-#demo{padding:15px 18px;background:#0d121c;border:1px solid #303a4c;border-radius:13px;margin:18px 0}
-.demoHead,.byConway{justify-content:space-between;gap:14px}
-.demoHead h3{font-size:1rem;font-weight:600;letter-spacing:-.25px}
-#demoTick{font:500 .83rem var(--mono);color:#b6c4db;white-space:nowrap}
+#about .modalbar{display:block;padding:16px 24px 0;background:#151a24}
+.aboutHeading,.demoHead,.demoControls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#aboutTitle{font-weight:650;font-size:1.22rem}
+#aboutTitle svg{width:22px;height:22px;color:var(--a)}
+.aboutHeading p{font-size:.84rem;color:var(--mute);margin-top:3px}
+#closeAbout{padding-inline:9px}
+#aboutTopics{display:flex;gap:21px;margin-top:9px}
+#aboutTopics button{padding:0 2px;border:0;background:transparent;border-radius:0;color:#b2bfd4;border-bottom:2px solid transparent}
+#aboutTopics button:hover{color:var(--text)}
+#aboutTopics [aria-selected=true]{color:var(--a);border-color:currentColor}
+.lesson{padding:19px 24px 0;line-height:1.52;color:#c6d0e1;font-size:.96rem}
+.lesson h3,.lesson b,.lesson h4{color:var(--text)}
+.lesson h3{font-size:1.28rem;line-height:1.25;letter-spacing:-.02em;margin:0 0 10px}
+.lesson h4{font-size:1.01rem;line-height:1.35;margin:17px 0 5px}
+.lesson p+p{margin-top:11px}
+.lesson details{margin-top:16px;border-top:1px solid #344050}
+.lesson summary{color:var(--a);font-weight:600;cursor:pointer;padding:13px 0 6px}
+.ruleCode{display:inline-block;margin-left:6px;font:600 .83rem var(--mono);color:var(--a);background:#193433;border-radius:6px;vertical-align:middle;padding:5px 7px}
+.equation{border-left:3px solid var(--a);background:#0d121c;color:var(--a);padding:12px 6px;border-radius:2px 8px 8px 2px;text-align:center;margin:13px 0;font:600 clamp(.78rem,3.6vw,1rem)/1.5 var(--mono)}
+.loopPath{color:var(--mute)}
+.loopPath span:first-child,.loopPath span:last-child,#flowerWeight{color:var(--a)}
+.loopPath span:nth-child(2){color:var(--b)}
+.loopPath span:nth-child(3),#butterflyWeight{color:var(--c)}
+#aboutQuestion{font-size:1.03rem;color:var(--b);text-wrap:pretty}
+#demo,.agentLab,.blendLab{padding:15px 18px;background:#0d121c;border:1px solid #303a4c;border-radius:13px;margin:18px 0}
+.demoHead h4{font-size:1rem;font-weight:600;letter-spacing:-.25px;margin:0}
+#demoTick,#agentTick{font:500 .83rem var(--mono);color:#b6c4db;white-space:nowrap}
+#agentBoards>div:last-child{--tone:var(--c)}
+#agentBoards span{font-size:.8rem;color:var(--mute);font-weight:400;text-align:center}
+.agentToggle{display:flex;align-items:center;gap:7px;width:fit-content;margin:9px auto;cursor:pointer;font-size:.9rem}
+.agentToggle input{accent-color:var(--c);width:16px;height:16px;flex:none}
+.blendPair{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;color:var(--mute);font-weight:600}
+.blendPair div+div{color:var(--a)}
+.blendPair span{font:500 .85rem var(--mono);color:#c6d0e1}
+.blendPair canvas{width:min(100%,202px);height:auto;position:static;pointer-events:none;background:#090e17;border-radius:6px;margin:5px auto}
+#blendTime{margin:7px 0;display:block}
+.blendLab .demoHead{font:500 .9rem var(--mono)}
 .worlds{display:grid;grid-template-columns:repeat(3,1fr);margin:13px 0 10px;gap:7px}
 .worlds>div{--tone:var(--b);display:grid;justify-items:center;gap:5px;font-size:.86rem;color:var(--tone);font-weight:600}
 .worlds>div:first-child{--tone:var(--a)}
@@ -287,24 +313,15 @@ dialog .modalbar{z-index:2}
 .mini i.living{background:var(--tone);box-shadow:0 0 8px color-mix(in srgb,var(--tone) 28%,transparent)}
 .mini i.target{outline:1.5px solid var(--c);outline-offset:0}
 .demoControls{gap:18px}
-#demoStep{height:33px;background:#203e3d;color:var(--a);border-color:#33615a;font-size:.87rem;min-width:99px}
-#demoStep:hover{background:#2e5250}
-#demoNote{font-size:.94rem;line-height:1.4;min-height:2.8em;color:#d4dded;margin-top:9px}
-.byConway p{font-size:.87rem;max-width:265px}
-#begin,#explore{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
-#begin:hover,#explore:hover{background:#98ffe4}
+#demoStep,#agentStep{height:33px;background:#203e3d;color:var(--a);border-color:#33615a;font-size:.87rem;min-width:99px}
+#demoStep:hover,#agentStep:hover{background:#2e5250}
+#demoNote,#agentNote{font-size:.94rem;line-height:1.4;min-height:2.8em;color:#d4dded;margin-top:9px}
+#begin{background:var(--a);color:#0b2521;border-color:transparent;min-height:42px;font-weight:650}
+#begin:hover{background:#98ffe4}
 .rulesLink{display:inline;height:auto;border:0;padding:0;background:none;color:var(--a);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .rulesLink:hover{background:none;color:#adffed}
-#rules{width:min(94vw,584px);max-height:94dvh;overscroll-behavior:contain;box-shadow:0 26px 90px #000a}
-#rules::backdrop{background:#060910dc;backdrop-filter:blur(5px)}
-#rules .modalbar{padding:10px 14px 10px 23px;gap:6px}
-#rulesTitle{font-size:clamp(1.04rem,4.6vw,1.28rem);white-space:normal;line-height:1.2}
-#closeRules{padding:0 9px;flex:none}
-.rulesBody{padding:16px 23px 20px;font-size:.95rem;line-height:1.45;color:#c6d0e1}
-.rulesBody h3,.rulesBody b{color:var(--text)}
-.rulesBody h3{font-size:1rem;margin:16px 0 6px;line-height:1.3}
 .ruleDemo{margin-top:15px;padding:14px 10px;background:#0d121c;border:1px solid #303a4c;border-radius:13px;text-align:center;font-size:.9rem;text-wrap:balance}
-.ruleDemo h3{margin:0 0 3px}
+.ruleDemo h4{margin:0 0 3px}
 .rulePair{display:flex;align-items:center;justify-content:center;gap:clamp(7px,4vw,32px);margin:11px 0;font-size:.82rem;font-weight:600;color:var(--mute)}
 .rulePair svg{margin-top:24px;color:var(--a)}
 .ruleGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;width:clamp(94px,29vw,117px);aspect-ratio:1;margin:6px auto 0}
@@ -313,50 +330,61 @@ dialog .modalbar{z-index:2}
 .ruleGrid>:nth-child(5){outline:2px solid var(--c);outline-offset:1px}
 .ruleGrid button:hover{border-color:white;filter:brightness(1.18)}
 .ruleGrid button:focus-visible{box-shadow:inset 0 0 0 2px #101621,inset 0 0 0 4px white}
-#ruleResult{color:var(--a);font-weight:600}
+#ruleValues{font:500 .92rem var(--mono);white-space:pre-wrap}
+#ruleResult{margin-top:4px;color:var(--a);font-weight:600}
 .ruleExamples{display:grid;gap:5px}
 .ruleExamples button{display:grid;grid-template-columns:9em 1fr;justify-items:start;white-space:normal;text-align:left;line-height:1.35;font-size:.89rem;font-weight:400;color:#cbd5e6;padding:8px 12px;height:auto;min-height:39px}
 .ruleExamples [aria-pressed=true]{background:#193433;border-color:#367669}
 .ruleExamples [aria-pressed=true] b{color:var(--a)}
-#backFromRules{display:flex;margin:17px auto 0;min-width:118px;color:var(--text)}
-@media(max-width:510px){
-  #rules .modalbar{padding:9px 8px 9px 15px}
-  .rulesBody{padding:13px 14px 16px;font-size:.92rem}
+#backFromAbout{display:flex;margin:20px auto 22px;min-width:118px;color:var(--text)}
+@media(max-width:800px){
+  nav #aboutButton{padding-inline:8px}
+  nav #aboutButton svg{display:none}
+}
+@media(max-width:560px){
+  #about .modalbar{padding:12px 14px 0}
+  #aboutTitle{font-size:1.1rem}
+  .aboutHeading p{font-size:.76rem}
+  #aboutTopics{justify-content:space-between;gap:4px;margin-top:5px}
+  #aboutTopics button{font-size:clamp(.76rem,3.5vw,.88rem);padding:0}
+  .lesson{padding:15px 14px 0;font-size:.92rem}
+  .lesson h3{font-size:1.1rem}
+  .lesson h4{font-size:.96rem}
+  .ruleCode{font-size:.72rem;margin-left:2px;padding:4px}
   .ruleExamples button{grid-template-columns:1fr;gap:2px;padding:8px 11px}
   .rulePair{font-size:.765rem;gap:7px}
   .rulePair svg{width:19px}
   .ruleGrid{gap:4px}
   .ruleDemo{padding-inline:6px}
-  .rulesBody h3{font-size:.95rem}
+  #ruleValues{font-size:.81rem}
+  #aboutQuestion{font-size:.99rem}
+  #demo,.agentLab,.blendLab{padding:11px 9px;margin:14px 0}
+  .worlds>div{font-size:.77rem}
+  .mini{width:min(100%,74px)}
+  .demoHead h4{font-size:.9rem}
+  .demoHead{gap:4px}
+  #demoTick,#agentTick,.blendPair span,#agentBoards span{font-size:.735rem}
+  .agentToggle,.blendLab .demoHead{font-size:.81rem}
+  #demoNote,#agentNote{font-size:.87rem;min-height:4.2em}
 }
 @media(max-height:790px){
-  #about .modalbar{padding-block:6px}
-  .intro{padding-block:14px 17px}
-  #aboutQuestion{margin-top:12px}
-  #demo{margin-block:13px;padding-block:12px}
+  #about .modalbar{padding-top:9px}
   .mini{width:min(100%,76px)}
   .worlds{margin-block:10px 5px}
-}
-@media(max-width:560px){
-  #about .modalbar{padding-inline:16px 11px}
-  .intro{padding:16px}
-  .intro p{font-size:.94rem}
-  .intro .byline{font-size:.86rem}
-  #aboutQuestion{margin-top:13px;font-size:1rem}
-  #demo{padding:12px;margin:14px 0}
-  .worlds>div{font-size:.76rem}
-  .mini{width:min(100%,74px)}
-  .demoHead h3{font-size:.9rem}.demoHead{gap:4px}
-  #demoTick{font-size:.74rem}
-  #demoNote{font-size:.87rem;min-height:4.2em}
-  .byConway{flex-direction:column;gap:11px}.byConway p{max-width:none;text-align:center}
-  #explore{width:100%}
 }
 @media(max-width:410px){
   nav{gap:4px}
   nav button,nav .picker{padding-inline:7px}
   header .wrap{padding-inline:9px}.brand{gap:5px}.brand h1{font-size:1.1rem}
   .brand svg{width:23px}
+}
+@media(max-width:360px){
+  .brand{gap:4px}.brand h1{font-size:1rem}
+  .brand svg{width:20px}
+  .morphing nav #morphButton svg{display:none}
+  nav #aboutButton{padding-inline:5px}
+  #agentBoards span{max-width:7ch;line-height:1.2}
+  .equation{font-size:.73rem}
 }
 @media(max-width:350px){
   nav .picker.examples span{display:none}
@@ -436,7 +464,7 @@ dialog .modalbar{z-index:2}
 }
 
 /* Morph uses the same one- and three-canvas layouts as Life. */
-.morphOnly,.morphing nav>:not(#morphButton,#importButton),.morphing .controls>:is(#drawing,#coupling,.end),
+.morphOnly,.morphing nav>:not(#morphButton,#importButton,#aboutButton),.morphing .controls>:is(#drawing,#coupling,.end),
 .morphing .boards :is(.clock,.pattern,.delta,#mixTitle),.morphing :is(.transport,.tools,footer){display:none}
 .morphing .morphOptions,.morphBar,.morphOptions label,.morphTrack,.artChoice{display:flex;align-items:center}
 .morphOptions{gap:12px;flex:1;font-size:.9rem;color:#c6cfe0}

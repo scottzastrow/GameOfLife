@@ -558,3 +558,28 @@ test('late changes blend only recorded sites and preserve unselected layers',()=
   }
   assert.deepEqual(M.composite(f),M.composite(M.sample(M.plan(b,a),.25,-1,null,'midpoint',-1)));
 });
+
+const lesson=require('../js/about.js');
+test('About’s bracket equation matches the engine for every 3 × 3 arrangement',()=>{
+  for(let bits=0;bits<512;bits++){
+    const board=new Set();
+    for(let i=0;i<9;i++)if(bits&(1<<i))board.add(E.key(i%3-1,Math.floor(i/3)-1));
+    const center=board.has('0,0');
+    const {three,state,two}=lesson.terms(center,board.size-Number(center));
+    assert.equal(three+state*two,Number(E.evolve(board).living.has('0,0')));
+  }
+});
+test('About’s master tick advances each agent on its own schedule and shows the whole pattern',()=>{
+  for(const edit of [false,true]){
+    const trace=lesson.traceAgents(edit);
+    assert.equal(trace.length,7);
+    for(const [t,frame] of trace.entries()){
+      assert.deepEqual(frame.layers.map(l=>l.turns),[t,Math.floor(t/2),Math.floor(t/3)]);
+      for(const layer of frame.layers)for(const p of layer.living){
+        assert.ok(E.xy(p).every(v=>Math.abs(v)<=2));
+      }
+    }
+    assert.deepEqual(trace[3].layers.map(l=>l.living.size),edit?[3,2,2]:[4,3,5]);
+    assert.deepEqual(trace[6].layers.map(l=>l.living.size),edit?[0,1,2]:[4,0,8]);
+  }
+});

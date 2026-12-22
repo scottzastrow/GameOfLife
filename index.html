@@ -14,7 +14,7 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
   <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
   <script defer src="js/patterns.js?v=3"></script>
@@ -24,7 +24,8 @@
   <script defer src="js/objects.js?v=3"></script>
   <script defer src="js/histories.js?v=3"></script>
   <script defer src="js/morph.js?v=5"></script>
-  <script defer src="js/app.js?v=13"></script>
+  <script defer src="js/about.js?v=1"></script>
+  <script defer src="js/app.js?v=14"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -43,7 +44,7 @@
         <option value="random">Random planes</option><option value="blank">Blank planes</option>
       </select>
     </label>
-    <button id="aboutButton" aria-haspopup="dialog" aria-controls="about" aria-label="About Life Planes"><i data-icon="stack"></i><span>About</span></button>
+    <button id="aboutButton" aria-haspopup="dialog" aria-controls="about" title="About Life Planes"><i data-icon="info"></i><span>About</span></button>
     <button id="help" class="plain" aria-label="How it works"><i data-icon="help"></i><span>How it works</span></button>
   </nav>
 </div></header>
@@ -267,37 +268,124 @@
   <p id="welcomeHint">Pick a color and draw. Give each color a pattern so all three layers can interact. <b>View 1</b> shows them together. <b>View 3</b> shows them side by side.</p>
   <div class="welcomeActions">
     <button id="begin" autofocus>Begin</button>
-    <button aria-controls="rules" aria-haspopup="dialog">Learn more</button>
+    <button aria-controls="about" aria-haspopup="dialog">Learn more</button>
   </div>
   <label class="welcomeOption"><input id="skipWelcome" type="checkbox" autocomplete="off">Don’t show again</label>
 </dialog>
-<dialog id="about" aria-labelledby="aboutTitle" aria-describedby="aboutQuestion">
+<dialog id="about" aria-labelledby="aboutTitle">
   <div class="modalbar">
-    <span class="aboutLabel"><i data-icon="stack"></i> About Life Planes</span>
-    <button class="flat" aria-label="Close introduction" id="closeAbout"><i data-icon="close"></i></button>
-  </div>
-  <div class="intro">
-    <h2 id="aboutTitle">Layered, interconnected realities</h2>
-    <p class="byline">By <b>Scott Zastrow</b> and <b>ChatGPT</b> (OpenAI)</p>
-    <p id="aboutQuestion">If you could see only your own world, how would you know another had touched it?</p>
-    <p>In our multidimensional version of Life, each plane keeps its own time. Where worlds overlap, a cell in one can count as a neighbor in another. In Loop mode, a change can travel through all three planes and return to where it began.</p>
-    <section id="demo" aria-labelledby="demoTitle">
-      <div class="demoHead"><h3 id="demoTitle">One moment of contact</h3><span id="demoTick"></span></div>
-      <div class="worlds" aria-hidden="true">
-        <div><div class="mini" id="sourceDemo"></div>Plane A</div>
-        <div><div class="mini" id="aloneDemo"></div>B alone</div>
-        <div><div class="mini" id="linkedDemo"></div>B linked to A</div>
+    <div class="aboutHeading">
+      <div>
+        <h2 id="aboutTitle"><i data-icon="stack"></i>About Life Planes</h2>
+        <p>By Scott Zastrow and ChatGPT (OpenAI)</p>
       </div>
-      <div class="demoControls">
-        <input id="demoTime" type="range" min="0" max="5" value="0" step="1" aria-label="Contact experiment tick">
-        <button id="demoStep" autofocus><i data-icon="step"></i>Step</button>
-      </div>
-      <p id="demoNote" aria-live="polite"></p>
-    </section>
-    <div class="byConway"><p><b>John Horton Conway</b> created the original <i>Game of Life</i>. <button class="rulesLink" aria-controls="rules" aria-haspopup="dialog">Learn more</button></p>
-      <button id="explore">Explore the planes</button>
+      <button class="flat" aria-label="Close About" id="closeAbout"><i data-icon="close"></i></button>
+    </div>
+    <div id="aboutTopics" role="tablist" aria-label="About topics">
+      <button role="tab" id="mathTab" aria-controls="rules" aria-selected="true" autofocus>Conway’s math</button>
+      <button role="tab" id="agentsTab" aria-controls="agents" aria-selected="false" tabindex="-1">Three agents</button>
+      <button role="tab" id="blendTab" aria-controls="blend" aria-selected="false" tabindex="-1">Morph</button>
     </div>
   </div>
+  <section class="lesson" id="rules" role="tabpanel" aria-labelledby="mathTab" tabindex="0">
+    <h3>Conway’s Game of Life <span class="ruleCode">B3/S23</span></h3>
+    <p>In 1970, John Horton Conway devised a game in which the player sets the starting pattern. From then on, every cell follows the same rule. Scott Zastrow took that idea a step further. What if three entire grids could influence each other, too?</p>
+    <h4>How one cell decides</h4>
+    <p>Count the live cells in the eight surrounding squares, including the diagonals. Call that sum <b>n</b>. Leave the center out of the count. Its current state <b>s</b> is 1 for alive or 0 for empty. All cells use the same snapshot to calculate their next state <b>s′</b>.</p>
+    <div class="equation"><span>s′ = [n = 3] + s × [n = 2]</span></div>
+    <p>Each bracket is 1 when true and 0 when false. With three neighbors the cell lives. With two, it keeps its current state. Every other count leaves it empty. <b>B3/S23</b> means birth with 3, survival with 2 or 3.</p>
+    <section class="ruleDemo" aria-labelledby="tryCells">
+      <h4 id="tryCells">What happens to the outlined cell?</h4>
+      <p>Tap any square on the left. Mint cells are alive.</p>
+      <div class="rulePair">
+        <div>Now<div class="ruleGrid" id="ruleNow" role="group" aria-label="Edit the current generation"></div></div>
+        <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><path d="M3 12h23m-8-8 8 8-8 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"/></svg>
+        <div>Next generation<div class="ruleGrid" id="ruleNext" aria-hidden="true"></div></div>
+      </div>
+      <p id="ruleValues"></p>
+      <p id="ruleResult" aria-live="polite" aria-atomic="true"></p>
+    </section>
+    <h4>Try each outcome</h4>
+    <div class="ruleExamples">
+      <button data-cells="013"><b>Birth</b><span>An empty cell comes to life with exactly 3 live neighbors. Otherwise it stays empty.</span></button>
+      <button data-cells="345"><b>Survival</b><span>A live cell survives with 2 or 3 live neighbors.</span></button>
+      <button data-cells="34"><b>Underpopulation</b><span>A live cell dies with 0 or 1 live neighbor.</span></button>
+      <button data-cells="13457"><b>Overpopulation</b><span>A live cell dies with 4 or more live neighbors.</span></button>
+    </div>
+    <h4>Why some patterns seem to stop</h4>
+    <p>In an isolated 2 × 2 block, each live cell has three neighbors. The block repeats unchanged. Three cells in a row form a <b>blinker</b>. The row becomes a column and returns two generations after it began. The clock keeps running in both cases.</p>
+  </section>
+  <section class="lesson" id="agents" role="tabpanel" aria-labelledby="agentsTab" tabindex="0" hidden>
+    <h3>Layered, interconnected realities</h3>
+    <p id="aboutQuestion">If you could see only your own world, how would you know another had touched it?</p>
+    <p>Scott Zastrow applied Conway’s idea at two scales. Within a plane, each cell responds to its neighbors. Across planes, three whole grids act as linked agents. Scott gave each agent its own starting pattern, clock and history. A signal from another plane can change the fate of a single cell, which then changes the neighborhood around it.</p>
+    <h4>One master layer, three clocks</h4>
+    <p>The <b>master layer</b> sets the pace and defines which agents can influence one another and how. Each agent responds on its own schedule. By default, mint updates every tick, violet every second tick and orange every third. On tick 6, all three read tick 5 before any of them change.</p>
+    <section class="agentLab" aria-labelledby="agentsExperiment">
+      <div class="demoHead"><h4 id="agentsExperiment">Trace one change</h4><span id="agentTick"></span></div>
+      <div class="worlds" id="agentBoards">
+        <div>Mint · A<div class="mini" id="agentA" aria-hidden="true"></div><span></span></div>
+        <div>Violet · B<div class="mini" id="agentB" aria-hidden="true"></div><span></span></div>
+        <div>Orange · C<div class="mini" id="agentC" aria-hidden="true"></div><span></span></div>
+      </div>
+      <label class="agentToggle"><input type="checkbox" id="editAgent">Remove one orange cell at the start</label>
+      <div class="demoControls">
+        <input id="agentTime" type="range" min="0" max="6" value="0" step="1" aria-label="Master tick">
+        <button id="agentStep"><i data-icon="step"></i>Step</button>
+      </div>
+      <p id="agentNote" aria-live="polite"></p>
+    </section>
+    <h4>Who can affect whom?</h4>
+    <p><b>Isolated</b> runs three separate games. <b>One-way</b> connects mint to violet and violet to orange. <b>Loop</b> adds the return path from orange to mint. A change can come back to its source, transformed by the other two patterns.</p>
+    <div class="equation loopPath"><span>Mint</span> → <span>Violet</span> → <span>Orange</span> → <span>Mint</span></div>
+    <p><b>Overlap</b> adds the source cell’s previous state to the local count. The same signal can have opposite effects. An empty cell with two neighbors gains a third and comes to life. A live cell with three gains a fourth and dies from crowding. With no local cells, one outside signal alone cannot start a pattern.</p>
+    <p><b>Birth transfer</b> sends each new local birth to the same spot on the next plane. It waits until that plane’s next update, then joins the result. This can seed an empty plane. An arrival cannot immediately pass itself along.</p>
+    <p><b>View 1</b> combines all three agents. White marks a shared location. <b>View 3</b> shows their separate grids. Switching views keeps the same clocks and links.</p>
+    <details id="contactLesson">
+      <summary>Try a single moment of contact</summary>
+      <p>Here, A and B update every tick. Two identical copies of B start with a stable block. Only one can sense A. Follow them for five ticks.</p>
+      <section id="demo" aria-labelledby="demoTitle">
+        <div class="demoHead"><h4 id="demoTitle">One moment of contact</h4><span id="demoTick"></span></div>
+        <div class="worlds" aria-hidden="true">
+          <div><div class="mini" id="sourceDemo"></div>Plane A</div>
+          <div><div class="mini" id="aloneDemo"></div>B alone</div>
+          <div><div class="mini" id="linkedDemo"></div>B linked to A</div>
+        </div>
+        <div class="demoControls">
+          <input id="demoTime" type="range" min="0" max="5" value="0" step="1" aria-label="Contact experiment tick">
+          <button id="demoStep"><i data-icon="step"></i>Step</button>
+        </div>
+        <p id="demoNote" aria-live="polite"></p>
+      </section>
+    </details>
+  </section>
+  <section class="lesson" id="blend" role="tabpanel" aria-labelledby="blendTab" tabindex="0" hidden>
+    <h3>From flower to butterfly</h3>
+    <p>Each picture has three layers of its own. Both sets of mint, violet and orange cells evolve under the same settings. Morph records both histories, then plays the flower forward and the butterfly backward. Recording matters because several different patterns can lead to the same next generation.</p>
+    <section class="blendLab" aria-label="Compare morph timings">
+      <div class="blendPair">
+        <div>Linear<canvas id="linearDemo" width="376" height="376" aria-label="Linear flower to butterfly"></canvas><span id="linearTick"></span></div>
+        <div>Midpoint<canvas id="midpointDemo" width="376" height="376" aria-label="Midpoint flower to butterfly"></canvas><span id="midpointTick"></span></div>
+      </div>
+      <input id="blendTime" type="range" min="0" max="100" value="50" aria-label="Flower to butterfly progress">
+      <div class="demoHead"><span id="flowerWeight"></span><span id="butterflyWeight"></span></div>
+    </section>
+    <h4>What’s happening at halfway?</h4>
+    <p>Move the slider to compare two ways to play the same 100 ticks. The labels show the flower’s tick first, then the butterfly’s. If <b>t</b> runs from 0 to 1, the brightness at a fixed position in each color is</p>
+    <div class="equation"><span>(1 − t) × flower + t × butterfly</span></div>
+    <p>At 50%, a cell present in only one picture contributes half brightness. A cell present in both contributes full brightness. Each lit site comes from the recorded grids. No pixel needs a destination.</p>
+    <p><b>Linear</b> shows tick 50 of each history at halfway. <b>Midpoint</b> brings the butterfly back to tick 1 by then, so its outline emerges earlier. During the second half, it blends tick 1 into the original butterfly at tick 0 while the flower keeps evolving.</p>
+    <details>
+      <summary>How the timing and links work</summary>
+      <p>For a trip lasting <b>N</b> ticks, the outgoing recording advances at a steady pace. In Midpoint, the incoming tick during the first half is</p>
+      <div class="equation"><span>1 + round((N − 1) × (1 − 2t)<sup>1.5</sup>)</span></div>
+      <p>In the second half, the fraction of the incoming image taken from tick 0 is <b>2t − 1</b>. At 75% it is an equal mix of ticks 1 and 0. On the return trip the images exchange roles.</p>
+      <p><b>Link objects</b> lets a live cell in the other recording count as one more neighbor at the same position and color. At recording tick <b>k</b>, it reads the other picture’s original history at tick <b>N − k</b>. With <b>u = k / N</b>, the signal strength <b>4u(1 − u)</b> peaks halfway. Each position has a fixed threshold, so repeating the experiment gives the same result.</p>
+    </details>
+    <h4>Make a third pattern</h4>
+    <p>In Morph, choose <b>Halfway</b>, then <b>Use as start</b> and <b>Play</b>. Every contributing cell starts alive at full strength. The combined pattern now follows its own three clocks. To change just one color, choose that layer and use <b>Apply layer</b>.</p>
+  </section>
+  <button id="backFromAbout">Back</button>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="modalbar"><h2 id="guideTitle">How Life Planes works</h2><button class="flat" aria-label="Close" id="close"><i data-icon="close"></i></button></div>
@@ -307,7 +395,7 @@
     <p>Under <b>Draw on</b>, choose mint, then pick <b>Blinker</b> from the <b>Pattern</b> menu. Repeat in violet and orange. The white row is three patterns in the same spot. Choose <b>View 3</b> to see them separately. Press <b>Step</b> three times. With the starting settings, A, B and C have 4, 3 and 5 live cells.</p>
     <p>Press <b>Stop</b>. Click the rightmost cell on C to remove it. Step three times again. That one edit reaches A on tick 1 and B on tick 2. By tick 3, the counts are 3, 2 and 2.</p>
     <h3>Who can affect whom?</h3>
-    <p>Each plane follows <button class="rulesLink" aria-controls="rules" aria-haspopup="dialog">Conway’s rules</button> on its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
+    <p>Each plane follows <button class="rulesLink" aria-controls="about" aria-haspopup="dialog">Conway’s rules</button> on its own clock. A plane set to every three ticks updates at ticks 3, 6, 9 and so on.</p>
     <p><b>Isolated</b> keeps the planes independent. <b>One-way</b> lets A influence B and B influence C. <b>Loop</b> connects C back to A, completing the path A → B → C → A. Mint is A, violet is B and orange is C. The loop works in both views.</p>
     <h3>Two ways to interact</h3>
     <p><b>Overlap</b> counts the source plane’s cell at the same coordinates as a ninth neighbor. Each plane reads the previous tick. A single signal can tip a birth, preserve a cell or cause overcrowding. It cannot create life on an empty plane.</p>
@@ -328,35 +416,6 @@
     <p>Drag the timeline to revisit recent ticks. The number at the right when paused is the end of the current timeline window. The unbounded grid evolves offscreen. Use <b>Fit</b> to find distant cells. The wrap option folds coordinates into a repeating 13 × 13 grid.</p>
     <h3>Shortcuts</h3>
     <p>Space plays or pauses. N steps, R resets, F fits. D, E, M and H choose the editing tools. Focus a grid, use the arrow keys to move and press X to toggle a cell. Ctrl or ⌘ Z undoes an edit.</p>
-  </div>
-</dialog>
-<dialog id="rules" aria-labelledby="rulesTitle">
-  <div class="modalbar">
-    <h2 id="rulesTitle">Conway’s Game of Life</h2>
-    <button class="flat" aria-label="Close rules" id="closeRules" autofocus><i data-icon="close"></i></button>
-  </div>
-  <div class="rulesBody">
-    <p>In John Horton Conway’s original game, you choose which cells start alive on an endless square grid. Each cell counts its <b>eight neighbors</b>, including diagonals. All cells update together using the previous generation.</p>
-    <section class="ruleDemo" aria-labelledby="tryCells">
-      <h3 id="tryCells">What happens to the outlined cell?</h3>
-      <p>Tap any square on the left. Green cells are alive.</p>
-      <div class="rulePair">
-        <div>Now<div class="ruleGrid" id="ruleNow" role="group" aria-label="Edit the current generation"></div></div>
-        <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><path d="M3 12h23m-8-8 8 8-8 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"/></svg>
-        <div>Next generation<div class="ruleGrid" id="ruleNext" aria-hidden="true"></div></div>
-      </div>
-      <p id="ruleResult" aria-live="polite" aria-atomic="true"></p>
-    </section>
-    <h3>Choose a rule to see an example</h3>
-    <div class="ruleExamples">
-      <button data-cells="013"><b>Birth</b><span>An empty cell comes to life with exactly 3 live neighbors. Otherwise it stays empty.</span></button>
-      <button data-cells="345"><b>Survival</b><span>A live cell survives with 2 or 3 live neighbors.</span></button>
-      <button data-cells="34"><b>Underpopulation</b><span>A live cell dies with 0 or 1 live neighbor.</span></button>
-      <button data-cells="13457"><b>Overpopulation</b><span>A live cell dies with 4 or more live neighbors.</span></button>
-    </div>
-    <h3>How Life Planes extends the rules</h3>
-    <p>Choose <b>Isolated</b> to try classic Life on each color. With linked planes, <b>Overlap</b> can add a ninth neighbor. A cell with two live neighbors can gain a third from the same spot on another plane. <b>Birth transfer</b> sends new cells between planes instead.</p>
-    <button id="backFromRules">Back</button>
   </div>
 </dialog>
 </body>
