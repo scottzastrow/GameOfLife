@@ -5,7 +5,7 @@
  */
 (() => {
 'use strict';
-const E=window.Planes,P=window.Patterns;
+const E=window.Planes,P=window.Patterns,V=window.LifeViewport;
 const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel));
 const icons={
   info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10h.01"/>',
@@ -48,7 +48,7 @@ const hues=['Mint','Violet','Orange'];
 const fmt=n=>n.toLocaleString('en-US');
 const cards=[],tabs=[],stack=$('combined');
 let options,seeds,timeline,undoStack=[],running=false,last=0,raf=0,timer;
-let fields=1,active=0,tool='draw',zoom=1,center=[0,0],span=33;
+let fields=1,active=0,tool='draw',zoom=1,center=[0,0],span=V.base(0);
 let pointer=null,hover=null,morphFrame=null,savedView=null;
 const {Timeline,population:pop}=window.LifePlayback;
 const current=()=>timeline.current;
@@ -103,7 +103,7 @@ function play(){
 }
 function step(){seek(current().tick+1)}
 function rewind(){
-  stop();frameZero();fit(true);display();tell('Back at your editable start.');
+  stop();frameZero();hover=null;display();tell('Back at your editable start.');
 }
 function reset(){
   load('blank');
@@ -156,22 +156,25 @@ function setTool(t){
   all('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
 }
 function fit(initial=false){
-  center=[0,0];zoom=1;hover=null;
-  if(options.size){span=options.size+1;return}
+  center=[0,0];hover=null;
+  ({span,zoom}=V.fit(options.size,0,initial));
+  if(options.size)return;
   let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
   for(const w of current().layers)for(const p of w.living){
     const [x,y]=E.xy(p);
     left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
   }
-  if(!isFinite(left)){span=25;return}
+  if(!isFinite(left))return;
   center=[(left+right)/2,(top+bottom)/2];
   const extent=Math.max(right-left+1,bottom-top+1);
-  span=Math.max(initial?13:8,Math.ceil(extent*1.2)+1);
+  ({span,zoom}=V.fit(options.size,extent,initial));
 }
 function zoomBy(mult,canvas,point){
   if(pointer)return;
   const from=canvas?view(canvas):null;
-  zoom=Math.max(.15,Math.min(1.1*span,zoom*mult));
+  const next=V.adjust(zoom,mult,span);
+  if(next===zoom)return;
+  zoom=next;
   if(point){
     const after=view(canvas);
     center[0]+=(point[0]-from.w/2)*(1/from.s-1/after.s);
@@ -307,7 +310,7 @@ function layout(){
     const bar=host.querySelector('.bar'),meta=host.querySelector('.meta');
     if(c.clock.parentElement.parentElement!==bar){
       bar.append(c.clock.parentElement);
-      meta.append(c.pattern.parentElement);
+      meta.append(c.pattern);
     }
     c.clock.value=options.periods[i];c.clock.previousElementSibling.previousElementSibling.textContent=c.clock.selectedOptions[0].text;
     c.el.style.setProperty('--from',colors[E.source(i,options)]||'#999');
@@ -359,8 +362,8 @@ function wire(canvas,index){
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onwheel=e=>{
     if(savedView)return;
-    if(e.ctrlKey||e.metaKey)return;
-    e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15,canvas,pos(e))
+    if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+    e.preventDefault();zoomBy(V.wheel(e.deltaY,e.deltaMode),canvas,pos(e))
   };
   canvas.onpointerdown=e=>{
     if(savedView||pointer||!e.isPrimary)return;
@@ -429,18 +432,15 @@ names.forEach((name,i)=>{
   el.style.setProperty('--tint',colors[i]);
   const get=q=>el.querySelector(q);
   get('.name').textContent=hues[i]+' · '+name;
-  const clock=get('.clock select'),pattern=get('.pattern select'),canvas=get('canvas');
+  const clock=get('.clock select'),pattern=get('.pattern'),canvas=get('canvas');
   clock.setAttribute('aria-label','Plane '+name+' clock');
   selection(clock,[1,2,3,4,5,6,8,10].map(n=>[n,n===1?'Every tick':'Every '+n+' ticks']));
   clock.onchange=()=>changeRule(()=>options.periods[i]=+clock.value);
   pattern.setAttribute('aria-label','Pattern on plane '+name);
-  selection(pattern,['Pattern','Bloom','Vortex','Lattice','Glider','Pulsar','Block','Blinker','Random','Empty'].map(n=>[n,n]));
-  pattern.options[0].disabled=true;
-  pattern.onchange=()=>{
-    selectLayer(i);
-    remember();
-    seeds[i]=E.translate(P.seed(pattern.value),0,0,options.size);
-    pattern.selectedIndex=0;frameZero();fit(true);display()
+  pattern.onclick=()=>{
+    if(pointer||savedView)return;
+    stop();
+    choosePattern(i,options.size,current().layers[i].living);
   };
   const edit=get('.layerEdit'),singleMorph=get('.layerMorph');
   edit.title='Edit '+hues[i]+' layer';singleMorph.title='Morph '+hues[i]+' layer';
@@ -488,16 +488,31 @@ $('clear').onclick=()=>{
   remember();seeds=seeds.map(()=>new Set());setTool('draw');
   frameZero();fit(true);display();
 };
-$('out').onclick=()=>zoomBy(.8);$('in').onclick=()=>zoomBy(1.25);
+$('out').onclick=()=>zoomBy(1/V.step);$('in').onclick=()=>zoomBy(V.step);
 $('fit').onclick=()=>{fit();paint()};
-$('magnification').onclick=()=>{zoom=1;paint()};
+$('magnification').onclick=()=>{zoom=1;center=[0,0];hover=null;paint()};
 $('play').onclick=play;$('step').onclick=step;$('reset').onclick=reset;
 $('stopLife').onclick=rewind;
 $('tick').oninput=e=>seek(+e.target.value);
 $('speed').oninput=()=>{slider($('speed'));$('rate').textContent=$('speed').value+'/s'};
 $('speed').oninput();
 const welcome=$('welcome'),about=$('about'),guide=$('guide');
-const dialogs=[welcome,guide,about,$('importer'),$('objectDialog')];
+const dialogs=[welcome,guide,about,$('importer'),$('objectDialog'),$('patternDialog')];
+const choosePattern=window.LifePatternPicker.mount({
+  colors,hues,slider,icon,
+  apply(i,name,cells){
+    remember();selectLayer(i);
+    seeds[i]=cells;
+    // Keep every layer on the same grid, even when the new shape is tiny.
+    hover=null;
+    frameZero();
+    const canvas=fields===1?stack:cards[i].canvas;
+    const v=view(canvas);
+    if(cells.size&&(v.x<0||v.x>v.w||v.y<0||v.y>v.h))center=[0,0];
+    display();
+    tell((cells.size?name+' on '+hues[i]:hues[i]+' cleared')+' · Undo to restore');
+  }
+});
 const library=window.MvoObjects.mount({
   pause:stop,
   capture:()=>current().layers.map(l=>Array.from(l.living,E.xy)),
@@ -692,7 +707,7 @@ document.addEventListener('keydown',e=>{
   if(savedView||pointer||dialogs.some(d=>d.open)||/INPUT|SELECT/.test(e.target.tagName)||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.key===' '&&e.target.tagName==='BUTTON')return;
-  const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(1.25),'=':()=>zoomBy(1.25),'-':()=>zoomBy(.8)};
+  const actions={' ':play,n:step,r:reset,f:()=>$('fit').click(),d:()=>setTool('draw'),e:()=>setTool('erase'),m:()=>setTool('move'),h:()=>setTool('pan'),'+':()=>zoomBy(V.step),'=':()=>zoomBy(V.step),'-':()=>zoomBy(1/V.step)};
   const action=actions[e.key.toLowerCase()];
   if(action){e.preventDefault();action()}
 });

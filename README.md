@@ -96,6 +96,16 @@ Choose **Import image** to try a built-in preset, select a file or drop an image
 - **By layer** accepts a separate file or preset for each color. Select a layer and choose its image, then repeat for the other layers. Each occupies its own layer even when pixels coincide. All layers share a center and a scale.
 - **Open in new tab** is the default. With **Add to current tab** checked, **Add to canvas** adds the preview to the existing drawing and starts at tick zero. **Undo** restores the previous state.
 
+## Compare starting shapes
+
+Open **Pattern** at the lower right of the canvas. Each tile shows one starting pattern in the chosen color. Use **Preview** or drag the slider to compare 16 generations on the current grid. The comparison shows each pattern alone. During regular playback, clocks and links can change the outcome.
+
+Choose any tile to place its starting cells, even if the preview has advanced. Random uses the same scatter that you just previewed. Only the selected color changes. **Clear** in the picker empties that color. **Undo** restores the previous drawing.
+
+Try **Fleet** for horizontal travel, **Wave** for alternating rows and columns, **Collision** for two gliders that meet and disappear, or **Acorn** for a small seed that grows. The original patterns remain available. The 13 × 13 wrap uses a smaller Fleet and Wave.
+
+Selecting a pattern or stopping playback keeps the current zoom. **100%** shows 33 cells along the short side on the unbounded grid. The zoom buttons and keyboard shortcuts change scale by a factor of 1.1. The wheel follows scroll distance around the pointer. Click the percentage to recenter at the origin and return to 100%. **F** fits all three layers, including cells offscreen.
+
 ## Starting over
 
 - **Reset** or **R** stops playback, clears all patterns and edits, and restores the shared canvas, three empty layers, default clocks, links and speed at tick zero.
@@ -158,6 +168,8 @@ The timeline starts with a 60-tick window and extends automatically. Its rolling
 | `js/life.js` | Sparse grids, independent clocks and connection rules |
 | `js/timeline.js` | Continuous playback, incremental updates and rolling history |
 | `js/patterns.js` | Presets and repeatable examples |
+| `js/pattern-picker.js` | Single-layer gallery and isolated previews |
+| `js/viewport.js` | Canvas scale, fitting and wheel limits |
 | `js/pixel-art.js` | Eight original three-color patterns and palette |
 | `js/documents.js` | Image tabs, thumbnails and Morph inputs |
 | `js/objects.js` | MVO validation, named local objects and thumbnails |

@@ -583,3 +583,62 @@ test('About’s master tick advances each agent on its own schedule and shows th
     assert.deepEqual(trace[6].layers.map(l=>l.living.size),edit?[0,1,2]:[4,0,8]);
   }
 });
+
+const picker=require('../js/pattern-picker.js');
+const viewport=require('../js/viewport.js');
+test('pattern previews use the original cells and a fixed window across 16 generations',()=>{
+  for(const size of [0,13]){
+    const signatures=new Set();
+    for(const [name] of picker.choices){
+      const {frames,bounds:[x,y,w,h]}=picker.preview(name,size);
+      assert.equal(frames.length,17);
+      if(name!=='Random'){
+        assert.deepEqual(frames[0],E.translate(seed(name,size),0,0,size));
+        const signature=[...frames[0]].sort().join('|');
+        assert.ok(!signatures.has(signature));signatures.add(signature);
+      }
+      for(const [index,board] of frames.entries()){
+        if(index)assert.deepEqual(board,E.evolve(frames[index-1],size).living);
+        for(const p of board){
+          const [a,b]=E.xy(p);
+          assert.ok(Math.abs(a-x)<= (w-1)/2&&Math.abs(b-y)<= (h-1)/2);
+        }
+      }
+    }
+  }
+});
+test('new presets have distinct motion on both grids',()=>{
+  for(const size of [0,13]){
+    const frames=name=>picker.preview(name,size).frames;
+    const fleet=frames('Fleet'),wave=frames('Wave'),collision=frames('Collision'),acorn=frames('Acorn');
+    assert.deepEqual(fleet[4],E.translate(fleet[0],-2,0,size));
+    assert.notDeepEqual(wave[1],wave[0]);
+    assert.deepEqual(wave[2],wave[0]);
+    assert.equal(collision[0].size,10);
+    assert.equal(collision[16].size,0);
+    assert.equal(acorn[0].size,7);
+    assert.ok(acorn[16].size>7);
+  }
+});
+test('100% keeps a fixed scale across small and large starting shapes',()=>{
+  for(const [name] of picker.choices){
+    const max=Math.max(...[...seed(name)].flatMap(p=>E.xy(p).map(Math.abs)));
+    assert.deepEqual(viewport.fit(0,max*2+1,true),{span:33,zoom:1});
+  }
+  assert.deepEqual(viewport.fit(13,13,true),{span:14,zoom:1});
+  assert.ok(viewport.fit(0,3,false).zoom>1);
+  const far=viewport.fit(0,2000,false);
+  assert.ok(far.span/far.zoom>2000);
+  assert.ok(viewport.adjust(far.zoom,viewport.step,far.span)<.1);
+});
+test('wheel zoom follows distance, ignores zero and limits large scrolls',()=>{
+  const {wheel,adjust,step}=viewport;
+  assert.equal(wheel(0,0),1);
+  assert.ok(Math.abs(wheel(1,0)**100-wheel(100,0))<1e-10);
+  assert.equal(wheel(1,1),wheel(16,0));
+  assert.ok(wheel(-1000,0)<1.09);
+  assert.equal(adjust(adjust(1,step,33),1/step,33),1);
+  assert.equal(adjust(1,100,33),3);
+  assert.equal(adjust(1,100,14),2);
+  assert.equal(adjust(1,.001,33),.1);
+});

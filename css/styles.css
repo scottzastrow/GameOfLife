@@ -719,3 +719,39 @@ dialog .modalbar{z-index:2}
   .morphSettings #morphLayer{max-width:none}
   .morphReadout span{font-size:clamp(.68rem,3.2vw,.81rem)}
 }
+
+/* Compare real generations on the selected color before replacing its cells. */
+.pattern svg:first-child{color:var(--tint)}
+#patternDialog{width:min(95vw,720px);max-width:95vw;max-height:94dvh;overscroll-behavior:contain;box-shadow:0 25px 80px #0009}
+#patternDialog .modalbar{padding:10px 15px 10px 22px}
+#patternTitle .square{background:var(--tint);box-shadow:0 0 10px color-mix(in srgb,var(--tint) 30%,transparent)}
+.patternBody{padding:15px 21px 17px}
+.patternBody p{color:#c4cddd;font-size:.91rem}
+.previewBar,.patternFoot{display:flex;align-items:center;gap:15px}
+.previewBar{margin:12px 0 15px}
+#previewPatterns{height:36px;min-width:115px;color:var(--tint);background:color-mix(in srgb,var(--tint) 9%,#111723);border-color:color-mix(in srgb,var(--tint) 30%,#111723)}
+#patternTime{--a:var(--tint)}
+#patternGeneration{min-width:7ch;font:500 .91rem var(--mono);text-align:right;color:var(--tint)}
+#patternChoices{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#patternChoices button{position:relative;flex-direction:column;height:auto;padding:9px 6px 11px;gap:5px;background:#0e141e;border:1px solid #303a4b;font-size:.92rem}
+#patternChoices button:is(:hover,:focus-visible,[aria-current]){background:color-mix(in srgb,var(--tint) 8%,#101520);border-color:var(--tint);outline-color:var(--tint)}
+#patternChoices button[aria-current]::after{content:'✓';position:absolute;right:8px;top:8px;color:var(--tint)}
+#patternChoices canvas{position:static;width:100%;height:clamp(62px,11vh,103px);object-fit:contain;pointer-events:none;touch-action:auto;margin-bottom:2px}
+#patternChoices small,.patternFoot p{font-size:.8rem;font-weight:400;color:var(--mute)}
+#patternChoices .extinct{position:absolute;top:30%;font-weight:400;font-size:.82rem;color:var(--mute)}
+.patternFoot{justify-content:space-between;margin-top:11px}
+#emptyPattern{height:34px;color:#dbe3ef;font-size:.87rem}
+@media(max-width:595px){
+  #patternDialog .modalbar{padding:6px 10px 6px 15px}
+  #patternTitle{font-size:1.09rem}
+  .patternBody{padding:11px 12px}
+  #patternChoices{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #patternChoices button{font-size:.84rem;padding:5px 2px 8px;gap:3px}
+  #patternChoices canvas{height:clamp(49px,8.3dvh,78px)}
+  #patternChoices small,#patternChoices .extinct{font-size:clamp(.63rem,2.8vw,.77rem)}
+  .previewBar,.patternFoot{gap:8px;margin:8px 0}
+  .patternBody p,#emptyPattern{font-size:.8rem}
+  .patternFoot p{font-size:.74rem}
+  #previewPatterns{min-width:89px;padding-inline:7px;font-size:.82rem;gap:5px}
+  #patternGeneration{font-size:.8rem}
+}

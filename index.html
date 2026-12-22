@@ -14,10 +14,10 @@
   <meta name="description" content="Draw in three colors on one canvas and watch three layers of Conway’s Game of Life interact. Split the view to see how a change travels around a loop.">
   <title>Life Planes · Conway’s Game of Life</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffb86a' d='M1 26 18 17 35 26 18 35Z'/%3E%3Cpath fill='%23a890ff' d='M1 18 18 9 35 18 18 27Z'/%3E%3Cpath fill='%235defc9' d='M1 10 18 1 35 10 18 19Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="stylesheet" href="css/styles.css?v=14">
   <script defer src="js/life.js?v=5"></script>
   <script defer src="js/timeline.js?v=1"></script>
-  <script defer src="js/patterns.js?v=3"></script>
+  <script defer src="js/patterns.js?v=4"></script>
   <script defer src="js/pixel-art.js?v=1"></script>
   <script defer src="js/image-import.js?v=4"></script>
   <script defer src="js/documents.js?v=2"></script>
@@ -25,7 +25,9 @@
   <script defer src="js/histories.js?v=3"></script>
   <script defer src="js/morph.js?v=5"></script>
   <script defer src="js/about.js?v=1"></script>
-  <script defer src="js/app.js?v=14"></script>
+  <script defer src="js/viewport.js?v=1"></script>
+  <script defer src="js/pattern-picker.js?v=1"></script>
+  <script defer src="js/app.js?v=15"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -116,7 +118,7 @@
       </div>
       <div class="meta">
         <span class="pop"></span><span class="delta"></span>
-        <label class="pattern picker"><i data-icon="dots"></i><span>Pattern</span><i data-icon="down"></i><select></select></label>
+        <button class="pattern" aria-haspopup="dialog" aria-controls="patternDialog"><i data-icon="dots"></i><span>Pattern</span><i data-icon="down"></i></button>
       </div>
     </article>
   </template>
@@ -186,6 +188,25 @@
   </footer>
   </div>
 </main>
+<dialog id="patternDialog" aria-labelledby="patternTitle" aria-describedby="patternHelp">
+  <div class="modalbar">
+    <h2 id="patternTitle"><span class="square"></span><span id="patternHeading"></span></h2>
+    <button class="flat" aria-label="Close patterns" id="closePatterns" autofocus><i data-icon="close"></i></button>
+  </div>
+  <div class="patternBody">
+    <p id="patternHelp"></p>
+    <div class="previewBar">
+      <button id="previewPatterns"></button>
+      <input id="patternTime" type="range" min="0" max="16" value="0" aria-label="Preview generation">
+      <span id="patternGeneration"></span>
+    </div>
+    <div id="patternChoices"></div>
+    <div class="patternFoot">
+      <p id="patternBoundary"></p>
+      <button id="emptyPattern" class="flat"><i data-icon="trash"></i><span></span></button>
+    </div>
+  </div>
+</dialog>
 <dialog id="objectDialog" aria-labelledby="objectTitle">
   <form id="objectForm">
     <div class="modalbar">
@@ -409,6 +430,8 @@
     <p><b>Use as start</b> brings every visible cell into Life at full strength. <b>Undo</b> restores your earlier drawing. <b>Exit morph</b> keeps the original.</p>
     <p><b>Import image</b> turns a picture into living cells. Choose a file, drop one on the grid or try the butterfly. Use <b>Three colors</b> to sort pixels by color, choose one color, or choose <b>By layer</b> to load a separate file or preset for each swatch. Adjust <b>Grid size</b> and <b>Keep</b> to simplify the picture. Transparent pixels stay empty. Choose <b>Open in new tab</b> to keep the original untouched. Check <b>Add to current tab</b> to combine images instead.</p>
     <p><b>View 1</b> shows all three layers on one canvas. White cells belong to more than one color. <b>View 3</b> gives each color its own grid. All three layers follow the same clocks and interaction rules in both views. You can switch while the clock runs.</p>
+    <p>Open <b>Pattern</b> to compare starting shapes. <b>Preview</b> shows 16 generations of each shape on its own. Choose a tile to place its starting cells on just that color. The other layers can change how the pattern moves once you press Play.</p>
+    <p>Changing a pattern keeps your zoom. Press <b>F</b> to fit all layers, or click the zoom percentage to return to 100% at the origin. The wheel zooms around the pointer.</p>
     <p>Pick a swatch under <b>Draw on</b> to edit just that color. The clock and <b>Pattern</b> menu follow the selected layer. <b>Erase</b> removes only that color, even in a white cell. <b>Move plane</b> shifts one pattern. <b>Pan</b> shifts all views together.</p>
     <p><b>Reset</b> clears all patterns and restores three empty planes with the original settings. <b>Pause</b> holds the current tick. <b>Stop</b> takes you back to your starting pattern. Editing during playback pauses it and makes that moment the new starting point.</p>
     <p>Changes to clocks or links replay from that start up to the current tick for short runs. Grid boundary changes return to tick zero.</p>

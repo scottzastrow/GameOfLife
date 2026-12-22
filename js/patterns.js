@@ -6,7 +6,7 @@
 (function(root){
   'use strict';
   const {key}=typeof module!=='undefined'&&module.exports?require('./life.js'):root.Planes;
-  function seed(name) {
+  function seed(name,size=0) {
     const cells=new Set();
     const on=(x,y)=>cells.add(key(x,y));
     const stamp=(rows,x,y)=>rows.forEach((s,j)=>[...s].forEach((c,i)=>{if(c==='#')on(i+x,j+y)}));
@@ -26,6 +26,20 @@
     }else if(name==='Lattice'){
       mirror([[0,1],[2,2],[2,3],[2,4],[1,5],[0,5],[4,5],[4,6],[5,7],[6,6],
         [2,8],[3,8],[4,9],[4,10],[5,11],[6,12],[7,12],[8,11],[8,10],[8,8],[9,9],[10,10],[0,10],[0,11],[1,11]]);
+    }else if(name==='Fleet'){
+      // Lightweight spaceships in formation, with clearance for their full cycle.
+      const ship=['.#..#','#....','#...#','####.'];
+      const formation=size===13?[[1,-3],[-1,3]]:[[4,-8],[-4,0],[4,8]];
+      for(const [x,y] of formation)stamp(ship,x-2,y-2);
+    }else if(name==='Wave'){
+      // Staggered blinkers keep their spacing in either phase.
+      const count=size===13?1:2;
+      for(let i=-count;i<=count;i++)stamp(['###'],5*i-1,[0,-3,0,3,0][i+2]);
+    }else if(name==='Collision'){
+      stamp(['.#.','..#','###'],-4,-4);
+      stamp(['###','#..','.#.'],2,2);
+    }else if(name==='Acorn'){
+      stamp(['.#.....','...#...','##..###'],-3,-1);
     }else if(name==='Pulsar'){
       for(const a of [-6,-1,1,6])for(const b of [-4,-3,-2,2,3,4]){on(a,b);on(b,a)}
     }else if(name==='Block')stamp(['##','##'],0,0);
@@ -42,13 +56,13 @@
       const boards=Array.from({length:opts.count},()=>seed(name==='blank'?'Empty':'Random'));
       return {opts,boards};
     }
-    let boards=['Bloom','Vortex','Lattice'].map(seed);
+    let boards=['Bloom','Vortex','Lattice'].map(name=>seed(name));
     if(name==='classic'||name==='contact'){
       boards=[seed('Blinker'),new Set(['0,-2','1,-2','0,-1','1,-1']),new Set(['-2,-1','-1,-1','-2,0','-1,0'])];
       if(name==='classic'){opts.effect='births';opts.size=13}
     }
     if(name==='gliders'){
-      boards=['Glider','Glider','Glider'].map(seed);
+      boards=['Glider','Glider','Glider'].map(name=>seed(name));
       boards[1]=new Set(['-2,0','-1,0','-3,1','-2,1','-1,2']);
       boards[2]=seed('Pulsar');
     }
